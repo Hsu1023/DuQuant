@@ -1,0 +1,439 @@
+{
+  "n_prompts": 16,
+  "conditions": {
+    "hardware": "RTX A6000",
+    "physical_gpu_indices": [
+      2,
+      3,
+      6,
+      7
+    ],
+    "tensor_parallel": 4,
+    "resolution": 768,
+    "duration_seconds": 4,
+    "attention": "FlashAttention"
+  },
+  "workload_sha256": "bee9804fa4ab393e02d4316c5b7efaf91df91a0774b689333d5141ad2549d5bb",
+  "vbench_commit": "45e79ec14e69a2187202c675d2dbce1a71843d53",
+  "bootstrap_replicates": 10000,
+  "bootstrap_seed": 42,
+  "multiplicity_adjustment": null,
+  "estimates": {
+    "bf16": {
+      "vbench": {
+        "imaging_quality": 0.63615565502755,
+        "aesthetic_quality": 0.5713167767971754,
+        "motion_smoothness": 0.9881539157940109,
+        "dynamic_degree": 0.75,
+        "background_consistency": 0.95886907037699,
+        "subject_consistency": 0.9370769786666024,
+        "scene": 0.37890625,
+        "overall_consistency": 0.2730189133435488,
+        "aggregate": 0.6866871950007347
+      },
+      "clap": 0.2765818233601749,
+      "performance": {
+        "median_wall_seconds": 206.38604635256343,
+        "median_denoiser_seconds": 186.23773381859064,
+        "peak_rank0_allocated_gib": 39.1082421875,
+        "peak_rank0_reserved_gib": 39.291015625
+      }
+    },
+    "parent": {
+      "vbench": {
+        "imaging_quality": 0.6503807108090303,
+        "aesthetic_quality": 0.5642761308699846,
+        "motion_smoothness": 0.989216973984145,
+        "dynamic_degree": 0.8125,
+        "background_consistency": 0.9545701224848909,
+        "subject_consistency": 0.9249987732531186,
+        "scene": 0.23828125,
+        "overall_consistency": 0.25475325901061296,
+        "aggregate": 0.6736221525514728
+      },
+      "clap": 0.22611209412571043,
+      "performance": {
+        "median_wall_seconds": 198.35526956408285,
+        "median_denoiser_seconds": 183.2479952631984,
+        "peak_rank0_allocated_gib": 19.1354296875,
+        "peak_rank0_reserved_gib": 22.1484375,
+        "peak_nvidia_smi_gib_by_physical_gpu": {
+          "2": 27.0068359375,
+          "3": 25.8134765625,
+          "6": 25.7353515625,
+          "7": 25.8134765625
+        }
+      }
+    },
+    "reconstructed": {
+      "vbench": {
+        "imaging_quality": 0.610791341177771,
+        "aesthetic_quality": 0.5628184974193573,
+        "motion_smoothness": 0.9884571286646504,
+        "dynamic_degree": 0.875,
+        "background_consistency": 0.9591598510742188,
+        "subject_consistency": 0.9412563839611018,
+        "scene": 0.2421875,
+        "overall_consistency": 0.26039944030344486,
+        "aggregate": 0.680008767825068
+      },
+      "clap": 0.2984036970883608,
+      "performance": {
+        "median_wall_seconds": 198.37400733493268,
+        "median_denoiser_seconds": 183.70784043404274,
+        "peak_rank0_allocated_gib": 19.1354296875,
+        "peak_rank0_reserved_gib": 22.1484375,
+        "peak_nvidia_smi_gib_by_physical_gpu": {
+          "2": 27.0068359375,
+          "3": 25.8134765625,
+          "6": 25.7353515625,
+          "7": 25.8134765625
+        }
+      }
+    }
+  },
+  "effects": {
+    "reconstructed_minus_parent": {
+      "vbench": {
+        "imaging_quality": {
+          "difference": -0.03958936963125925,
+          "paired_bootstrap_95": [
+            -0.06958893211366983,
+            -0.011679877128556384
+          ],
+          "prompt_directions": {
+            "increase": 5,
+            "decrease": 11,
+            "tie": 0
+          }
+        },
+        "aesthetic_quality": {
+          "difference": -0.001457633450627327,
+          "paired_bootstrap_95": [
+            -0.02158588720485568,
+            0.019642320554703475
+          ],
+          "prompt_directions": {
+            "increase": 8,
+            "decrease": 8,
+            "tie": 0
+          }
+        },
+        "motion_smoothness": {
+          "difference": -0.0007598453194945787,
+          "paired_bootstrap_95": [
+            -0.002979074703913576,
+            0.0015287626233724983
+          ],
+          "prompt_directions": {
+            "increase": 6,
+            "decrease": 10,
+            "tie": 0
+          }
+        },
+        "dynamic_degree": {
+          "difference": 0.0625,
+          "paired_bootstrap_95": [
+            0.0,
+            0.1875
+          ],
+          "prompt_directions": {
+            "increase": 1,
+            "decrease": 0,
+            "tie": 15
+          }
+        },
+        "background_consistency": {
+          "difference": 0.004589728589327824,
+          "paired_bootstrap_95": [
+            -0.008107969895848702,
+            0.016644078380656645
+          ],
+          "prompt_directions": {
+            "increase": 9,
+            "decrease": 7,
+            "tie": 0
+          }
+        },
+        "subject_consistency": {
+          "difference": 0.01625761070798315,
+          "paired_bootstrap_95": [
+            -0.006989346071199195,
+            0.044588245959724014
+          ],
+          "prompt_directions": {
+            "increase": 11,
+            "decrease": 5,
+            "tie": 0
+          }
+        },
+        "scene": {
+          "difference": 0.00390625,
+          "paired_bootstrap_95": [
+            -0.0703125,
+            0.0625
+          ],
+          "prompt_directions": {
+            "increase": 3,
+            "decrease": 1,
+            "tie": 12
+          }
+        },
+        "overall_consistency": {
+          "difference": 0.005646181292831898,
+          "paired_bootstrap_95": [
+            -0.006138024316169321,
+            0.018192135612480342
+          ],
+          "prompt_directions": {
+            "increase": 7,
+            "decrease": 9,
+            "tie": 0
+          }
+        },
+        "aggregate": {
+          "difference": 0.0063866152735951864,
+          "paired_bootstrap_95": [
+            -0.012117311537781079,
+            0.028258779881776785
+          ]
+        }
+      },
+      "clap": {
+        "difference": 0.07229160296265036,
+        "paired_bootstrap_95": [
+          0.025306355877546594,
+          0.11986135427141562
+        ]
+      }
+    },
+    "parent_minus_bf16": {
+      "vbench": {
+        "imaging_quality": {
+          "difference": 0.014225055781480256,
+          "paired_bootstrap_95": [
+            -0.023923116383986972,
+            0.05380920778646656
+          ],
+          "prompt_directions": {
+            "increase": 9,
+            "decrease": 7,
+            "tie": 0
+          }
+        },
+        "aesthetic_quality": {
+          "difference": -0.007040645927190781,
+          "paired_bootstrap_95": [
+            -0.03514410345815122,
+            0.023793741362169385
+          ],
+          "prompt_directions": {
+            "increase": 7,
+            "decrease": 9,
+            "tie": 0
+          }
+        },
+        "motion_smoothness": {
+          "difference": 0.0010630581901340808,
+          "paired_bootstrap_95": [
+            -0.0015479411210097354,
+            0.0038445029881027603
+          ],
+          "prompt_directions": {
+            "increase": 9,
+            "decrease": 7,
+            "tie": 0
+          }
+        },
+        "dynamic_degree": {
+          "difference": 0.0625,
+          "paired_bootstrap_95": [
+            0.0,
+            0.1875
+          ],
+          "prompt_directions": {
+            "increase": 1,
+            "decrease": 0,
+            "tie": 15
+          }
+        },
+        "background_consistency": {
+          "difference": -0.004298947892099059,
+          "paired_bootstrap_95": [
+            -0.012757207762520262,
+            0.004009775845509647
+          ],
+          "prompt_directions": {
+            "increase": 6,
+            "decrease": 10,
+            "tie": 0
+          }
+        },
+        "subject_consistency": {
+          "difference": -0.012078205413483811,
+          "paired_bootstrap_95": [
+            -0.04075985523292204,
+            0.008097878139782421
+          ],
+          "prompt_directions": {
+            "increase": 6,
+            "decrease": 10,
+            "tie": 0
+          }
+        },
+        "scene": {
+          "difference": -0.140625,
+          "paired_bootstrap_95": [
+            -0.30078125,
+            -0.01171875
+          ],
+          "prompt_directions": {
+            "increase": 0,
+            "decrease": 5,
+            "tie": 11
+          }
+        },
+        "overall_consistency": {
+          "difference": -0.01826565433293581,
+          "paired_bootstrap_95": [
+            -0.03462684361729771,
+            -0.003141451138071716
+          ],
+          "prompt_directions": {
+            "increase": 6,
+            "decrease": 10,
+            "tie": 0
+          }
+        },
+        "aggregate": {
+          "difference": -0.013065042449261877,
+          "paired_bootstrap_95": [
+            -0.03327244401618508,
+            0.004266590069850149
+          ]
+        }
+      },
+      "clap": {
+        "difference": -0.05046972923446447,
+        "paired_bootstrap_95": [
+          -0.12174773002625443,
+          0.0233120582299307
+        ]
+      }
+    },
+    "reconstructed_minus_bf16": {
+      "vbench": {
+        "imaging_quality": {
+          "difference": -0.025364313849778997,
+          "paired_bootstrap_95": [
+            -0.05823545955887467,
+            0.010268753277921264
+          ],
+          "prompt_directions": {
+            "increase": 6,
+            "decrease": 10,
+            "tie": 0
+          }
+        },
+        "aesthetic_quality": {
+          "difference": -0.008498279377818108,
+          "paired_bootstrap_95": [
+            -0.028028714144602417,
+            0.011708892183378339
+          ],
+          "prompt_directions": {
+            "increase": 7,
+            "decrease": 9,
+            "tie": 0
+          }
+        },
+        "motion_smoothness": {
+          "difference": 0.0003032128706395021,
+          "paired_bootstrap_95": [
+            -0.001437443111386566,
+            0.0019551952238786004
+          ],
+          "prompt_directions": {
+            "increase": 8,
+            "decrease": 8,
+            "tie": 0
+          }
+        },
+        "dynamic_degree": {
+          "difference": 0.125,
+          "paired_bootstrap_95": [
+            0.0,
+            0.3125
+          ],
+          "prompt_directions": {
+            "increase": 2,
+            "decrease": 0,
+            "tie": 14
+          }
+        },
+        "background_consistency": {
+          "difference": 0.0002907806972287652,
+          "paired_bootstrap_95": [
+            -0.009546870105671406,
+            0.010005745797787105
+          ],
+          "prompt_directions": {
+            "increase": 9,
+            "decrease": 7,
+            "tie": 0
+          }
+        },
+        "subject_consistency": {
+          "difference": 0.004179405294499339,
+          "paired_bootstrap_95": [
+            -0.010581271863489793,
+            0.017033706813224733
+          ],
+          "prompt_directions": {
+            "increase": 9,
+            "decrease": 7,
+            "tie": 0
+          }
+        },
+        "scene": {
+          "difference": -0.13671875,
+          "paired_bootstrap_95": [
+            -0.32421875,
+            0.01171875
+          ],
+          "prompt_directions": {
+            "increase": 1,
+            "decrease": 3,
+            "tie": 12
+          }
+        },
+        "overall_consistency": {
+          "difference": -0.012619473040103912,
+          "paired_bootstrap_95": [
+            -0.02725717283319682,
+            -0.0013098701136186719
+          ],
+          "prompt_directions": {
+            "increase": 4,
+            "decrease": 12,
+            "tie": 0
+          }
+        },
+        "aggregate": {
+          "difference": -0.00667842717566669,
+          "paired_bootstrap_95": [
+            -0.03088581893307251,
+            0.017909858367342144
+          ]
+        }
+      },
+      "clap": {
+        "difference": 0.021821873728185892,
+        "paired_bootstrap_95": [
+          -0.059279967984184626,
+          0.09970955627504736
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,1748 @@
+{
+  "workload_sha256": "bee9804fa4ab393e02d4316c5b7efaf91df91a0774b689333d5141ad2549d5bb",
+  "conditions": {
+    "hardware": "RTX A6000",
+    "physical_gpu_indices": [
+      2,
+      3,
+      6,
+      7
+    ],
+    "tensor_parallel": 4,
+    "resolution": 768,
+    "duration_seconds": 4,
+    "attention": "FlashAttention"
+  },
+  "vbench_commit": "45e79ec14e69a2187202c675d2dbce1a71843d53",
+  "bootstrap_seed": 42,
+  "bootstrap_replicates": 10000,
+  "sources": {
+    "bf16": {
+      "vbench_sha256": "71139bd8e26b252a95843c4da3b4baa5b0e55cb3803433c5278a8b850e18c362",
+      "clap_sha256": "8f75c744dadc0d1a2035640345703bfc704e76575d109f20da2f1a1c9b6f1bc1",
+      "generation_receipt_sha256": "aa6126d508306beab1da972b3b1b72b21028316b78131aef0524f699217b6609",
+      "performance": {
+        "median_wall_seconds": 206.38604635256343,
+        "median_denoiser_seconds": 186.23773381859064,
+        "peak_rank0_allocated_gib": 39.1082421875,
+        "peak_rank0_reserved_gib": 39.291015625
+      }
+    },
+    "parent": {
+      "vbench_sha256": "889dcf40ade59edb9b4afe8f05d7ee260e9b26b676b2b6ae7d4e4c76d10d1dbc",
+      "clap_sha256": "5061f0f5d98f8c087e8a267644de4a76c851e3a768e1500326975eb671616378",
+      "generation_receipt_sha256": "82aaa5758096b0f58feacb27b7b2097f4fd8060591b8e873bd8daa02c8a58797",
+      "performance": {
+        "median_wall_seconds": 198.35526956408285,
+        "median_denoiser_seconds": 183.2479952631984,
+        "peak_rank0_allocated_gib": 19.1354296875,
+        "peak_rank0_reserved_gib": 22.1484375,
+        "peak_nvidia_smi_gib_by_physical_gpu": {
+          "2": 27.0068359375,
+          "3": 25.8134765625,
+          "6": 25.7353515625,
+          "7": 25.8134765625
+        }
+      }
+    },
+    "reconstructed": {
+      "vbench_sha256": "c9be7c8d024fbe0afac0a6f082cc3a6a4f91d23ec3eb3b2dcc388761d7bb4778",
+      "clap_sha256": "95e48041c1e5ff7e9474c27e022e87fb9e07ba553848be5366b49f67dae62711",
+      "generation_receipt_sha256": "2e000963c31d859df774ddddd1fa951252acfda9cf3f43f114c1bf10ba00f24b",
+      "performance": {
+        "median_wall_seconds": 198.37400733493268,
+        "median_denoiser_seconds": 183.70784043404274,
+        "peak_rank0_allocated_gib": 19.1354296875,
+        "peak_rank0_reserved_gib": 22.1484375,
+        "peak_nvidia_smi_gib_by_physical_gpu": {
+          "2": 27.0068359375,
+          "3": 25.8134765625,
+          "6": 25.7353515625,
+          "7": 25.8134765625
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "t2va-000",
+      "seed": 20265813,
+      "arms": {
+        "bf16": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 53.85473846720758
+            },
+            "aesthetic_quality": {
+              "video_results": 0.5223448872566223
+            },
+            "motion_smoothness": {
+              "video_results": 0.9929937909886449
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9669488870872641,
+              "video_sim": 102.49658203125,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.8673886451518761
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.29015597701072693
+            }
+          },
+          "clap": 0.15654991567134857
+        },
+        "parent": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 58.224155390374015
+            },
+            "aesthetic_quality": {
+              "video_results": 0.5226065516471863
+            },
+            "motion_smoothness": {
+              "video_results": 0.9908145555894441
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9533322892099056,
+              "video_sim": 101.05322265625,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9071138501167297
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.26531410217285156
+            }
+          },
+          "clap": 0.2275318205356598
+        },
+        "reconstructed": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 49.17119213353808
+            },
+            "aesthetic_quality": {
+              "video_results": 0.47155681252479553
+            },
+            "motion_smoothness": {
+              "video_results": 0.9846864186390184
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9212899837853774,
+              "video_sim": 97.65673828125,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.8827038199271796
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.2533973455429077
+            }
+          },
+          "clap": 0.4028119444847107
+        }
+      }
+    },
+    {
+      "id": "t2va-001",
+      "seed": 20265814,
+      "arms": {
+        "bf16": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 79.27347871299102
+            },
+            "aesthetic_quality": {
+              "video_results": 0.5495911836624146
+            },
+            "motion_smoothness": {
+              "video_results": 0.9933869088784896
+            },
+            "dynamic_degree": {
+              "video_results": false
+            },
+            "background_consistency": {
+              "video_results": 0.9485922759433962,
+              "video_sim": 100.55078125,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9549680279110963
+            },
+            "scene": {
+              "video_results": 1.0,
+              "success_frame_count": 16,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.22095292806625366
+            }
+          },
+          "clap": 0.11709620803594589
+        },
+        "parent": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 74.92983609493648
+            },
+            "aesthetic_quality": {
+              "video_results": 0.5967764854431152
+            },
+            "motion_smoothness": {
+              "video_results": 0.9852737620573977
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9574043705778302,
+              "video_sim": 101.48486328125,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9452261463651117
+            },
+            "scene": {
+              "video_results": 0.4375,
+              "success_frame_count": 7,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.19799086451530457
+            }
+          },
+          "clap": 0.38239535689353943
+        },
+        "reconstructed": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 70.38132163074529
+            },
+            "aesthetic_quality": {
+              "video_results": 0.5644111037254333
+            },
+            "motion_smoothness": {
+              "video_results": 0.9934938793437262
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9410193101415094,
+              "video_sim": 99.748046875,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9344107137536103
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.22483694553375244
+            }
+          },
+          "clap": 0.39273643493652344
+        }
+      }
+    },
+    {
+      "id": "t2va-002",
+      "seed": 20265815,
+      "arms": {
+        "bf16": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 58.59071168275637
+            },
+            "aesthetic_quality": {
+              "video_results": 0.6494537591934204
+            },
+            "motion_smoothness": {
+              "video_results": 0.9893035801635305
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9743698408018868,
+              "video_sim": 103.283203125,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9444910827672707
+            },
+            "scene": {
+              "video_results": 1.0,
+              "success_frame_count": 16,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.31594210863113403
+            }
+          },
+          "clap": 0.41546371579170227
+        },
+        "parent": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 73.49720101044556
+            },
+            "aesthetic_quality": {
+              "video_results": 0.6810077428817749
+            },
+            "motion_smoothness": {
+              "video_results": 0.9906839158366821
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9722186394457547,
+              "video_sim": 103.05517578125,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9336233664796038
+            },
+            "scene": {
+              "video_results": 1.0,
+              "success_frame_count": 16,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.2888261675834656
+            }
+          },
+          "clap": 0.02789938822388649
+        },
+        "reconstructed": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 61.57928185151002
+            },
+            "aesthetic_quality": {
+              "video_results": 0.6468456387519836
+            },
+            "motion_smoothness": {
+              "video_results": 0.9931395450688792
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9798100309551887,
+              "video_sim": 103.85986328125,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9455714304492159
+            },
+            "scene": {
+              "video_results": 1.0,
+              "success_frame_count": 16,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.30121922492980957
+            }
+          },
+          "clap": 0.12082864344120026
+        }
+      }
+    },
+    {
+      "id": "t2va-003",
+      "seed": 20265816,
+      "arms": {
+        "bf16": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 66.4410901648976
+            },
+            "aesthetic_quality": {
+              "video_results": 0.42685267329216003
+            },
+            "motion_smoothness": {
+              "video_results": 0.9947391945468897
+            },
+            "dynamic_degree": {
+              "video_results": false
+            },
+            "background_consistency": {
+              "video_results": 0.9701825987617925,
+              "video_sim": 102.83935546875,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9446773942349092
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.2517537474632263
+            }
+          },
+          "clap": 0.50168377161026
+        },
+        "parent": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 69.9240140112761
+            },
+            "aesthetic_quality": {
+              "video_results": 0.40020209550857544
+            },
+            "motion_smoothness": {
+              "video_results": 0.995972079852616
+            },
+            "dynamic_degree": {
+              "video_results": false
+            },
+            "background_consistency": {
+              "video_results": 0.9782853036556604,
+              "video_sim": 103.6982421875,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9607090497354291
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.25644612312316895
+            }
+          },
+          "clap": 0.5145838260650635
+        },
+        "reconstructed": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 67.8889128426525
+            },
+            "aesthetic_quality": {
+              "video_results": 0.4123929440975189
+            },
+            "motion_smoothness": {
+              "video_results": 0.995578435633458
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9706363318101415,
+              "video_sim": 102.887451171875,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9812651299080759
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.2770533263683319
+            }
+          },
+          "clap": 0.4899083375930786
+        }
+      }
+    },
+    {
+      "id": "t2va-004",
+      "seed": 20265817,
+      "arms": {
+        "bf16": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 75.12236222596925
+            },
+            "aesthetic_quality": {
+              "video_results": 0.6629930734634399
+            },
+            "motion_smoothness": {
+              "video_results": 0.9890498167466946
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9699430645636793,
+              "video_sim": 102.81396484375,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9787687352805767
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.3060881793498993
+            }
+          },
+          "clap": 0.420969158411026
+        },
+        "parent": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 71.16437141917577
+            },
+            "aesthetic_quality": {
+              "video_results": 0.5956343412399292
+            },
+            "motion_smoothness": {
+              "video_results": 0.9874986391709843
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9693879901238207,
+              "video_sim": 102.755126953125,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9687100089383576
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.24122637510299683
+            }
+          },
+          "clap": 0.3691825270652771
+        },
+        "reconstructed": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 69.5941565326441
+            },
+            "aesthetic_quality": {
+              "video_results": 0.6770188212394714
+            },
+            "motion_smoothness": {
+              "video_results": 0.987162900375772
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9647539246757075,
+              "video_sim": 102.263916015625,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9819338462262783
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.29410430788993835
+            }
+          },
+          "clap": 0.45166224241256714
+        }
+      }
+    },
+    {
+      "id": "t2va-005",
+      "seed": 20265818,
+      "arms": {
+        "bf16": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 62.720005677125165
+            },
+            "aesthetic_quality": {
+              "video_results": 0.5917057991027832
+            },
+            "motion_smoothness": {
+              "video_results": 0.9710104953931258
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9670064674233491,
+              "video_sim": 102.502685546875,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9672759799462445
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.2967129051685333
+            }
+          },
+          "clap": 0.14847791194915771
+        },
+        "parent": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 66.03520790884428
+            },
+            "aesthetic_quality": {
+              "video_results": 0.5865861773490906
+            },
+            "motion_smoothness": {
+              "video_results": 0.9823897666179887
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9211748231132075,
+              "video_sim": 97.64453125,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.7760509543542592
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.3005075752735138
+            }
+          },
+          "clap": 0.022427283227443695
+        },
+        "reconstructed": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 68.51529586649387
+            },
+            "aesthetic_quality": {
+              "video_results": 0.5979505181312561
+            },
+            "motion_smoothness": {
+              "video_results": 0.9771211800596921
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9688029739091981,
+              "video_sim": 102.693115234375,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9597631622597856
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.27699464559555054
+            }
+          },
+          "clap": 0.26696497201919556
+        }
+      }
+    },
+    {
+      "id": "t2va-006",
+      "seed": 20265819,
+      "arms": {
+        "bf16": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 62.724724528945494
+            },
+            "aesthetic_quality": {
+              "video_results": 0.5643797516822815
+            },
+            "motion_smoothness": {
+              "video_results": 0.9693170865378657
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9189337964327831,
+              "video_sim": 97.406982421875,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.8484307365878573
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.2502596080303192
+            }
+          },
+          "clap": 0.15192928910255432
+        },
+        "parent": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 59.2611302170798
+            },
+            "aesthetic_quality": {
+              "video_results": 0.572725236415863
+            },
+            "motion_smoothness": {
+              "video_results": 0.9803195620791775
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9238166089327831,
+              "video_sim": 97.924560546875,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.8867469098208085
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.23701460659503937
+            }
+          },
+          "clap": 0.19641834497451782
+        },
+        "reconstructed": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 62.74448426861629
+            },
+            "aesthetic_quality": {
+              "video_results": 0.6050525307655334
+            },
+            "motion_smoothness": {
+              "video_results": 0.9728642912727744
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9635654665389151,
+              "video_sim": 102.137939453125,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.8879063652371461
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.23382970690727234
+            }
+          },
+          "clap": 0.36595970392227173
+        }
+      }
+    },
+    {
+      "id": "t2va-007",
+      "seed": 20265820,
+      "arms": {
+        "bf16": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 61.198800666309964
+            },
+            "aesthetic_quality": {
+              "video_results": 0.758459210395813
+            },
+            "motion_smoothness": {
+              "video_results": 0.9895782741490201
+            },
+            "dynamic_degree": {
+              "video_results": false
+            },
+            "background_consistency": {
+              "video_results": 0.9488986033313679,
+              "video_sim": 100.583251953125,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9842102938103225
+            },
+            "scene": {
+              "video_results": 1.0,
+              "success_frame_count": 16,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.3275398313999176
+            }
+          },
+          "clap": 0.09454945474863052
+        },
+        "parent": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 70.71662503536616
+            },
+            "aesthetic_quality": {
+              "video_results": 0.6914504170417786
+            },
+            "motion_smoothness": {
+              "video_results": 0.9936571874754936
+            },
+            "dynamic_degree": {
+              "video_results": false
+            },
+            "background_consistency": {
+              "video_results": 0.9821593086674528,
+              "video_sim": 104.10888671875,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9896767175984833
+            },
+            "scene": {
+              "video_results": 0.9375,
+              "success_frame_count": 15,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.25224536657333374
+            }
+          },
+          "clap": 0.09529665857553482
+        },
+        "reconstructed": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 63.34617768047012
+            },
+            "aesthetic_quality": {
+              "video_results": 0.7421259880065918
+            },
+            "motion_smoothness": {
+              "video_results": 0.9871928995934776
+            },
+            "dynamic_degree": {
+              "video_results": false
+            },
+            "background_consistency": {
+              "video_results": 0.9535119398584906,
+              "video_sim": 101.072265625,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9787436577509034
+            },
+            "scene": {
+              "video_results": 1.0,
+              "success_frame_count": 16,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.2996034622192383
+            }
+          },
+          "clap": 0.11513280123472214
+        }
+      }
+    },
+    {
+      "id": "t2va-008",
+      "seed": 20265821,
+      "arms": {
+        "bf16": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 40.269855249707945
+            },
+            "aesthetic_quality": {
+              "video_results": 0.5511670112609863
+            },
+            "motion_smoothness": {
+              "video_results": 0.9846083853422298
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9681580741450472,
+              "video_sim": 102.624755859375,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9458669514026282
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.3063897490501404
+            }
+          },
+          "clap": 0.27467793226242065
+        },
+        "parent": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 35.74391728695308
+            },
+            "aesthetic_quality": {
+              "video_results": 0.6118240356445312
+            },
+            "motion_smoothness": {
+              "video_results": 0.9942542420723313
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9479634986733491,
+              "video_sim": 100.484130859375,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.930008349834748
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.31547003984451294
+            }
+          },
+          "clap": 0.4060397148132324
+        },
+        "reconstructed": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 31.400149532567674
+            },
+            "aesthetic_quality": {
+              "video_results": 0.5693336129188538
+            },
+            "motion_smoothness": {
+              "video_results": 0.9877300179051082
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9763690300707547,
+              "video_sim": 103.4951171875,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.94791752887222
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.3061410188674927
+            }
+          },
+          "clap": 0.46599623560905457
+        }
+      }
+    },
+    {
+      "id": "t2va-009",
+      "seed": 20265822,
+      "arms": {
+        "bf16": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 76.69619672543534
+            },
+            "aesthetic_quality": {
+              "video_results": 0.6322854161262512
+            },
+            "motion_smoothness": {
+              "video_results": 0.9944813622630055
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9214304798054245,
+              "video_sim": 97.671630859375,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.8236850785478106
+            },
+            "scene": {
+              "video_results": 0.0625,
+              "success_frame_count": 1,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.24339284002780914
+            }
+          },
+          "clap": 0.16878053545951843
+        },
+        "parent": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 66.18269237625265
+            },
+            "aesthetic_quality": {
+              "video_results": 0.6147734522819519
+            },
+            "motion_smoothness": {
+              "video_results": 0.992207279415932
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9024151496167453,
+              "video_sim": 95.656005859375,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.8093369521622388
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.27247780561447144
+            }
+          },
+          "clap": 0.01377473957836628
+        },
+        "reconstructed": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 68.56658151216597
+            },
+            "aesthetic_quality": {
+              "video_results": 0.6447998881340027
+            },
+            "motion_smoothness": {
+              "video_results": 0.9923329500197398
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9075190706073113,
+              "video_sim": 96.197021484375,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.857007973880138
+            },
+            "scene": {
+              "video_results": 0.25,
+              "success_frame_count": 4,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.2473728507757187
+            }
+          },
+          "clap": 0.08161894977092743
+        }
+      }
+    },
+    {
+      "id": "t2va-010",
+      "seed": 20265823,
+      "arms": {
+        "bf16": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 69.28757444720402
+            },
+            "aesthetic_quality": {
+              "video_results": 0.44434115290641785
+            },
+            "motion_smoothness": {
+              "video_results": 0.9933841985704571
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.980369711821934,
+              "video_sim": 103.919189453125,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9868811087788276
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.18897852301597595
+            }
+          },
+          "clap": 0.476285845041275
+        },
+        "parent": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 72.32883742145289
+            },
+            "aesthetic_quality": {
+              "video_results": 0.4577944576740265
+            },
+            "motion_smoothness": {
+              "video_results": 0.9910762190355593
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9845661667158019,
+              "video_sim": 104.364013671875,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.98529939915774
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.18854288756847382
+            }
+          },
+          "clap": 0.4030609428882599
+        },
+        "reconstructed": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 59.33666607152636
+            },
+            "aesthetic_quality": {
+              "video_results": 0.42217448353767395
+            },
+            "motion_smoothness": {
+              "video_results": 0.9903195914840375
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9788150427476415,
+              "video_sim": 103.75439453125,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9778346793269211
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.18655748665332794
+            }
+          },
+          "clap": 0.3699316382408142
+        }
+      }
+    },
+    {
+      "id": "t2va-011",
+      "seed": 20265824,
+      "arms": {
+        "bf16": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 75.27869379631827
+            },
+            "aesthetic_quality": {
+              "video_results": 0.5877301096916199
+            },
+            "motion_smoothness": {
+              "video_results": 0.9931467935365424
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9486913141214622,
+              "video_sim": 100.561279296875,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9370757155823257
+            },
+            "scene": {
+              "video_results": 1.0,
+              "success_frame_count": 16,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.28172916173934937
+            }
+          },
+          "clap": 0.3999015688896179
+        },
+        "parent": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 70.89454786354136
+            },
+            "aesthetic_quality": {
+              "video_results": 0.48242872953414917
+            },
+            "motion_smoothness": {
+              "video_results": 0.9883174787183174
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9395130085495284,
+              "video_sim": 99.58837890625,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.8894187369436588
+            },
+            "scene": {
+              "video_results": 1.0,
+              "success_frame_count": 16,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.23613044619560242
+            }
+          },
+          "clap": 0.2580065429210663
+        },
+        "reconstructed": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 75.06177884395991
+            },
+            "aesthetic_quality": {
+              "video_results": 0.5442994832992554
+            },
+            "motion_smoothness": {
+              "video_results": 0.9920367261378696
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9588139372051887,
+              "video_sim": 101.63427734375,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9450311053473994
+            },
+            "scene": {
+              "video_results": 1.0,
+              "success_frame_count": 16,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.2746819257736206
+            }
+          },
+          "clap": 0.4739520251750946
+        }
+      }
+    },
+    {
+      "id": "t2va-012",
+      "seed": 20265825,
+      "arms": {
+        "bf16": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 62.97920444524177
+            },
+            "aesthetic_quality": {
+              "video_results": 0.6774427890777588
+            },
+            "motion_smoothness": {
+              "video_results": 0.9927766543764005
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9494444649174528,
+              "video_sim": 100.64111328125,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9187348094188942
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.24221131205558777
+            }
+          },
+          "clap": 0.15394480526447296
+        },
+        "parent": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 52.22424808395243
+            },
+            "aesthetic_quality": {
+              "video_results": 0.5967499017715454
+            },
+            "motion_smoothness": {
+              "video_results": 0.994071462671126
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9612530402417453,
+              "video_sim": 101.892822265625,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9239381858200397
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.25417765974998474
+            }
+          },
+          "clap": 0.04808173328638077
+        },
+        "reconstructed": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 52.68262774030739
+            },
+            "aesthetic_quality": {
+              "video_results": 0.5970980525016785
+            },
+            "motion_smoothness": {
+              "video_results": 0.9927370272533859
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9227225825471698,
+              "video_sim": 97.80859375,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.844462089099974
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.2526562809944153
+            }
+          },
+          "clap": 0.2500152587890625
+        }
+      }
+    },
+    {
+      "id": "t2va-013",
+      "seed": 20265826,
+      "arms": {
+        "bf16": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 74.8788683169356
+            },
+            "aesthetic_quality": {
+              "video_results": 0.5861011147499084
+            },
+            "motion_smoothness": {
+              "video_results": 0.9740257698889141
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9573444870283019,
+              "video_sim": 101.478515625,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9653610944185617
+            },
+            "scene": {
+              "video_results": 1.0,
+              "success_frame_count": 16,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.2046026736497879
+            }
+          },
+          "clap": 0.11893805116415024
+        },
+        "parent": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 78.65975381726416
+            },
+            "aesthetic_quality": {
+              "video_results": 0.5651752352714539
+            },
+            "motion_smoothness": {
+              "video_results": 0.9760894077485172
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9558635207841981,
+              "video_sim": 101.321533203125,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9588802473725013
+            },
+            "scene": {
+              "video_results": 0.4375,
+              "success_frame_count": 7,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.2252015322446823
+            }
+          },
+          "clap": 0.0406978502869606
+        },
+        "reconstructed": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 74.1739405694409
+            },
+            "aesthetic_quality": {
+              "video_results": 0.5525624752044678
+            },
+            "motion_smoothness": {
+              "video_results": 0.9788488833545242
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9742224351415094,
+              "video_sim": 103.267578125,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9628547415980753
+            },
+            "scene": {
+              "video_results": 0.625,
+              "success_frame_count": 10,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.19862765073776245
+            }
+          },
+          "clap": 0.02174946665763855
+        }
+      }
+    },
+    {
+      "id": "t2va-014",
+      "seed": 20265827,
+      "arms": {
+        "bf16": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 49.36154670358818
+            },
+            "aesthetic_quality": {
+              "video_results": 0.388523131608963
+            },
+            "motion_smoothness": {
+              "video_results": 0.9930296206887935
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9568193543632075,
+              "video_sim": 101.4228515625,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9295424633430984
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.29307064414024353
+            }
+          },
+          "clap": 0.4674128293991089
+        },
+        "parent": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 54.83675338174695
+            },
+            "aesthetic_quality": {
+              "video_results": 0.5406478047370911
+            },
+            "motion_smoothness": {
+              "video_results": 0.9882650085818034
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9468372272995284,
+              "video_sim": 100.36474609375,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9548412679501299
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.2743520438671112
+            }
+          },
+          "clap": 0.4523079991340637
+        },
+        "reconstructed": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 39.000825258058924
+            },
+            "aesthetic_quality": {
+              "video_results": 0.4767608940601349
+            },
+            "motion_smoothness": {
+              "video_results": 0.9944740815613458
+            },
+            "dynamic_degree": {
+              "video_results": true
+            },
+            "background_consistency": {
+              "video_results": 0.9833846182193396,
+              "video_sim": 104.23876953125,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9772379572661418
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.28863924741744995
+            }
+          },
+          "clap": 0.38572001457214355
+        }
+      }
+    },
+    {
+      "id": "t2va-015",
+      "seed": 20265828,
+      "arms": {
+        "bf16": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 49.17119623344635
+            },
+            "aesthetic_quality": {
+              "video_results": 0.5476973652839661
+            },
+            "motion_smoothness": {
+              "video_results": 0.9956307206335703
+            },
+            "dynamic_degree": {
+              "video_results": false
+            },
+            "background_consistency": {
+              "video_results": 0.9947717054834906,
+              "video_sim": 105.44580078125,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9958735414833393
+            },
+            "scene": {
+              "video_results": 1.0,
+              "success_frame_count": 16,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.348522424697876
+            }
+          },
+          "clap": 0.3586481809616089
+        },
+        "parent": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 65.98584597578673
+            },
+            "aesthetic_quality": {
+              "video_results": 0.5120354294776917
+            },
+            "motion_smoothness": {
+              "video_results": 0.9965810168229482
+            },
+            "dynamic_degree": {
+              "video_results": false
+            },
+            "background_consistency": {
+              "video_results": 0.9769310141509434,
+              "video_sim": 103.5546875,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.980400229400059
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.2701285481452942
+            }
+          },
+          "clap": 0.16008877754211426
+        },
+        "reconstructed": {
+          "vbench": {
+            "imaging_quality": {
+              "video_results": 63.822753549736234
+            },
+            "aesthetic_quality": {
+              "video_results": 0.4807127118110657
+            },
+            "motion_smoothness": {
+              "video_results": 0.9955952309315967
+            },
+            "dynamic_degree": {
+              "video_results": false
+            },
+            "background_consistency": {
+              "video_results": 0.9813209389740566,
+              "video_sim": 104.02001953125,
+              "cnt_per_video": 106
+            },
+            "subject_consistency": {
+              "video_results": 0.9954579424745632
+            },
+            "scene": {
+              "video_results": 0.0,
+              "success_frame_count": 0,
+              "frame_count": 16
+            },
+            "overall_consistency": {
+              "video_results": 0.25067561864852905
+            }
+          },
+          "clap": 0.11947048455476761
+        }
+      }
+    }
+  ]
+}

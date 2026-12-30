@@ -1,0 +1,7 @@
+{
+  "seed": 2,
+  "rotation_steps": 8,
+  "rows_per_call": 8,
+  "weight_clip": 0.8,
+  "activation_clip": 0.9
+}

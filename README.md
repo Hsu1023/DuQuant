@@ -1,4 +1,4 @@
-# DuQuant: Distributing Outliers via Dual Transformation Makes Stronger Quantized LLMs
+# DuQuant: Distributing Outliers via Dual Transformation for Video Generation
 
 <h5 align="center">
 
@@ -11,157 +11,124 @@
 
 [DuQuant++: Fine-grained Rotation Enhances Microscaling FP4 Quantization](https://arxiv.org/abs/2604.17789) is a new version of DuQuant that uses MXFP4 quantization format.
 
-Welcome to the official code repository for "[DuQuant: Distributing Outliers via Dual Transformation Makes Stronger Quantized LLMs **(NeurIPS 2024, Oral)**](https://arxiv.org/abs/2406.01721)".
+We extend "[DuQuant: Distributing Outliers via Dual Transformation Makes Stronger Quantized LLMs **(NeurIPS 2024, Oral)**](https://arxiv.org/abs/2406.01721)" to W4A4 video generation on [MiniMax H3](https://huggingface.co/MiniMaxAI/MiniMax-H3) and [Wan2.2-T2V-A14B](https://huggingface.co/Wan-AI/Wan2.2-T2V-A14B).
 
 🔍 For more details, please refer to the project page: [https://duquant.github.io/](https://duquant.github.io/).
 
+Branches: [`video-quantization`](https://github.com/Hsu1023/DuQuant/tree/video-quantization) (MiniMax H3 and Wan2.2) · [`main`](https://github.com/Hsu1023/DuQuant/tree/main) (LLMs) · [`legacy`](https://github.com/Hsu1023/DuQuant/tree/legacy) (pre-refactor LLMs)
+
 
 ## 📰 News
-* [2026/11/25] ⚡ We release real INT4 CUDA inference backends for DuQuant on Ampere (A100/A40), Ada (RTX 4090) and Hopper (GH200): W4A4KV4 with packed INT4 weights and KV cache, up to **2.68×** end-to-end speedup and **~70%** lower peak memory on LLaMA-2-7B! See [Ampere](#ampere-int4-inference), [Ada](#ada-int4-inference) and [Hopper](#hopper-int4-inference).
-* [2026/04/21] 🚀 We Release [DuQuant++](https://github.com/Hsu1023/DuQuant-v2) for MXFP4 quantization!
-* [2024/09/26] 🌟 Our DuQuant paper has been accepted for a Oral presentation at NeurIPS 2024 (only top 1% out of 15,671 submissions)! 🎉 Cheers!
-* [2024/09/06] 🔥 We release the code!
-* [2024/06/03] 🚀 Our paper is available on arXiv!
+* [2026/12/30] 🎬 We release DuQuant W4A4 quantization for MiniMax H3 and Wan2.2-T2V-A14B along with the [technical report](reports/DuQuant-Video.pdf)!
+* [2026/11/25] ⚡ Real INT4 W4A4KV4 CUDA inference backends for LLMs on Ampere, Ada, and Hopper are available on [`main`](https://github.com/Hsu1023/DuQuant/tree/main).
+* [2026/04/21] 🚀 We release [DuQuant++](https://github.com/Hsu1023/DuQuant-v2) for MXFP4 quantization!
+* [2024/09/26] 🌟 Our DuQuant paper has been accepted for an Oral presentation at NeurIPS 2024 (only top 1% out of 15,671 submissions)!
 
 
 ## 👀 Introduction
 ![duquant](imgs/duquant.png)
 
-- We firstly identify **Massive Outliers** existence at the **down_proj** layer of FFN module in recent LLMs.
-- DuQuant proposes to use **Rotation transformation** and **Permutation transformation** to effectively eliminate both massive and normal outliers.
-- DuQuant establishs new **state-of-the-art** baselines for 4-bit weight-activation quantization across various model types and downstream tasks.
+- DuQuant smooths input channels and applies two 128-channel orthogonal rotations separated by a zigzag permutation. Weights are quantized per output channel and activations are quantized dynamically per token in signed INT4.
+- Optional block reconstruction keeps the rotations and permutation fixed and trains channel scales and clipping thresholds for 15 epochs per block against BF16 block outputs.
+- Sharded and expert linear adapters pack INT4 weights for `TP=1` inference without tensor parallelism on MiniMax H3 and Wan2.2-T2V-A14B.
+
+The benchmark tables below report the full SM86 evaluation pipeline with `[-7, 7]` dynamic INT4 activations, `[-8, 7]` per-channel INT4 weights, 15-epoch AdamW block reconstruction, a fused H3 MLP gate, and SageAttention2 (`INT8` `QK^T` and `FP16` `PV`). The `duquant_video` package on this branch provides standalone `[-8, 7]` W4A4 reference adapters (`torch._int_mm` and Triton), 4-projection H3 block sharding, and a training-free 9-pair projection clipping search (`duquant_video reconstruct`).
 
 
+## MiniMax H3 W4A4 evaluation
 
-## Ada INT4 inference
+We evaluate the MiniMax H3 FL2VA checkpoint in text-to-video-and-audio (T2VA) mode without frame conditioning on NVIDIA RTX A6000 (48 GiB) GPUs at `TP=1` (sharded data-parallel across prompts). We repack the four tensor-parallel shards for `TP=1` execution without tensor parallelism, quantize 610 linear layers (260 in the DiT and 350 in the Qwen3-VL text encoder) with block reconstruction, and fuse the DiT MLP gate. Each of the 251 prompts generates one 4 s, 16:9 video (768-pixel short side, seed 42) on a 20-step schedule with 19 logged denoising steps.
 
-We implement an Ada (SM89) CUDA backend for DuQuant, including calibrated dual rotations and permutations, packed INT4 GEMM/GEMV, fused activation quantization/dequantization, and full-model inference. The transforms are loaded from calibrated checkpoints. Packed asymmetric KV4 stores two values per byte and reads the compressed cache directly during decoding.
-
-| LLaMA-2-7B | End-to-end time ↓ | Speedup ↑ | Model storage ↓ | Peak allocated GPU memory ↓ | Peak memory reduction ↑ |
+| Method | Denoising ↓ | End-to-end time ↓ | Speedup ↑ | DiT weights ↓ | Peak GPU memory ↓ |
 |---|---:|---:|---:|---:|---:|
-| FP16 | 552.13 ms | 1.00× | 12.55 GiB | 13.23 GiB | — |
-| DuQuant RTN W4A4KV4 | 207.62 ms | **2.66×** | 3.54 GiB | 3.90 GiB | **70.5%** |
+| BF16 + Flash | 422.35 s | 480.94 s | 1.000× | 61.73 GiB | 15.13 GiB |
+| DuQuant W4A4 + Sage2 | 315.47 s | 346.67 s | **1.387×** | 15.70 GiB (**3.93×**) | 39.38 GiB |
 
-Measured on one NVIDIA GeForce RTX 4090 (Ada), batch size 1, 1024-token prompt and 32 generated tokens, including all 32 decoder layers and the LM head. Values are medians of 10 repetitions with CUDA Graphs for both FP16 and INT4. Model loading, compilation and graph capture are excluded; output transfer is included. Peak memory includes capture/warmup allocation, including the graph pool. This measures the new RTN checkpoint used below. Model tensor storage is reduced by **71.8%**.
+Flash and Sage2 denote FlashAttention and SageAttention2. Latency and peak allocated GPU memory are medians per video across both benchmarks below. Because the 61.73 GiB BF16 DiT exceeds the 48 GiB card limit, BF16 uses layerwise CPU offload. Compressing the DiT to 15.70 GiB keeps the 260 quantized DiT layers on the GPU during denoising (while the quantized text encoder is offloaded after prompt encoding) and lowers median step latency from 23.80 s to 16.81 s.
 
-[Measurements and memory accounting](benchmarks/llama_reconstruct/performance/summary.json) · [Generation benchmark](benchmarks/bench_llama_reconstruct.py). The standalone backend is separate from the original `main.py` workflow.
+| VBench dimension | Videos | BF16 + Flash ↑ | DuQuant W4A4 + Sage2 ↑ | Change |
+|---|---:|---:|---:|---:|
+| Subject consistency | 72 | 93.48 | 92.81 | −0.67 |
+| Background consistency | 86 | 92.73 | 92.13 | −0.60 |
+| Motion smoothness | 72 | 98.97 | 98.75 | −0.22 |
+| Dynamic degree | 72 | 97.22 | 97.22 | 0.00 |
+| Aesthetic quality | 93 | 61.79 | 58.59 | −3.20 |
+| Imaging quality | 93 | 64.71 | 58.67 | −6.04 |
+| Overall consistency | 93 | 25.85 | 24.47 | −1.38 |
+| Scene | 86 | 10.10 | 5.81 | −4.29 |
+| **Unweighted mean** | — | **68.11** | **66.06** | **−2.05** |
 
-## Hopper INT4 inference
+MiniMax H3 weights use the [MiniMax H3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3/raw/main/LICENSE).
 
-We add a Hopper (SM90) backend behind the same interface and checkpoint format, selected automatically. Hopper has no INT4 Tensor Cores, so packed INT4 weights are widened to INT8 in registers for an INT8 `wgmma` GEMM with a fused dequantization epilogue. Decoding runs each linear (rotations, permutation, A4 quantization and INT4 GEMV) as a single kernel.
+[VBench scores](docs/h3-results.json) · [H3 guide](docs/h3.md) · [Technical report](reports/DuQuant-Video.pdf)
 
-| LLaMA-2-7B | End-to-end time ↓ | Speedup ↑ | Model storage ↓ | Peak allocated GPU memory ↓ | Peak memory reduction ↑ |
-|---|---:|---:|---:|---:|---:|
-| FP16 | 180.25 ms | 1.00× | 12.55 GiB | 13.28 GiB | — |
-| DuQuant RTN W4A4KV4 | 140.73 ms | **1.28×** | 3.55 GiB | 3.98 GiB | **70.1%** |
 
-Measured on one NVIDIA GH200 120GB with the same protocol as the Ada table above.
+## Wan2.2-T2V-A14B W4A4 evaluation
 
-[Measurements and memory accounting](benchmarks/hopper/performance/summary.json) · [Hopper backend details](duquant_cuda/HOPPER.md).
+We calibrate the high- and low-noise 14B experts on 8 held-out prompts and quantize 10 linear projections in each of the 40 blocks per expert (800 linear layers in total). All five runs use model CPU offload on NVIDIA RTX A6000 (48 GiB) GPUs at `TP=1` across the same 165 evaluation prompts and initial noise (seed 42). Each prompt generates 81 frames at 832 × 480 and 16 fps over 50 UniPC steps with shift 12 and guidance scales of 3 (low-noise) and 4 (high-noise).
 
-## Ampere INT4 inference
+| Method | Recon. | Active expert weights ↓ | Denoising (s) ↓ | End-to-end (s) ↓ | Speedup ↑ | Peak GPU memory ↓ | S.C. ↑ | A.Q. ↑ | I.Q. ↑ |
+|---|:---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| BF16 + Flash | — | 26.62 GiB | 2027.19 | 2066.26 | 1.000× | 42.33 GiB | 93.96 | 66.17 | 68.59 |
+| DuQuant W4A4 + Flash | No | 7.48 GiB | 1979.91 | 2005.36 | 1.030× | 22.75 GiB | 93.78 | 63.89 | 68.58 |
+| DuQuant W4A4 + Sage2 | No | 7.48 GiB | 1790.14 | 1816.26 | **1.138×** | 22.75 GiB | 93.69 | 63.79 | 68.39 |
+| DuQuant W4A4 + Flash | Yes | 7.48 GiB | 1976.29 | 2003.32 | 1.031× | 22.75 GiB | **94.27** | 64.68 | 68.47 |
+| DuQuant W4A4 + Sage2 | Yes | 7.48 GiB | **1789.74** | **1816.07** | **1.138×** | 22.75 GiB | 94.17 | 64.60 | **68.70** |
 
-We add an Ampere backend (A100 sm_80, A40 sm_86) behind the same interface and checkpoint format, selected automatically. Ampere has INT4 Tensor Cores, so prefill uses the packed INT4 GEMM, with tile tables tuned separately for A100 and A40. Decoding runs each linear as a single kernel (rotations, permutation, A4 quantization and INT4 GEMV). Its shared-memory layout adapts to the GPU, so it also fits the A40 (84 SMs, 99 KB shared memory per block).
+Active expert weights include quantization metadata, and end-to-end time covers the complete generation pipeline plus MP4 encoding. W4A4 compresses each active expert by **3.56×** and cuts peak GPU memory by **46.24%**. S.C., A.Q., and I.Q. denote VBench subject consistency, aesthetic quality, and imaging quality, with differences computed before rounding. Block reconstruction (`Recon.`) gains 0.49 S.C. and 0.78 A.Q. points under Flash, and 0.48 S.C. and 0.82 A.Q. points under Sage2.
 
-| LLaMA-2-7B | GPU | End-to-end time ↓ | Speedup ↑ | Model storage ↓ | Peak allocated GPU memory ↓ | Peak memory reduction ↑ |
-|---|---|---:|---:|---:|---:|---:|
-| FP16 | A100 | 424.68 ms | 1.00× | 12.55 GiB | 13.24 GiB | — |
-| DuQuant RTN W4A4KV4 | A100 | 230.50 ms | **1.84×** | 3.55 GiB | 3.95 GiB | **70.2%** |
-| FP16 | A40 | 933.05 ms | 1.00× | 12.55 GiB | 13.24 GiB | — |
-| DuQuant RTN W4A4KV4 | A40 | 347.72 ms | **2.68×** | 3.55 GiB | 3.95 GiB | **70.2%** |
+[Detailed metrics](docs/wan-results.json) · [Wan2.2 guide](docs/video.md) · [Evaluation reference](docs/report.md) · [Technical report](reports/DuQuant-Video.pdf)
 
-Measured on one NVIDIA A100-SXM4-40GB and one NVIDIA A40 with the same protocol as the Ada table above, using the same checkpoint as the Hopper table. Generated tokens match FP16 on both GPUs. WikiText-2 PPL is 5.824 (RTN) and 5.797 (GPTQ) on both GPUs, and the integer-reference check is exact.
-
-[Measurements and memory accounting](benchmarks/ampere) · [Ampere backend details](duquant_cuda/AMPERE.md).
-
-## W4A4KV4 evaluation
-
-We align the quantization configuration with the comparison methods: symmetric per-channel W4, asymmetric per-token A4, Q16, and asymmetric KV4 with group size 128. We add layerwise reconstruction to learn foldable channel scales and W/A/K/V clipping while keeping DuQuant rotations and permutations fixed. The channel scales fold into existing weights. Both RTN and GPTQ exports use the learned clipping. Reconstruction uses 128 × 2048 WikiText-2 training tokens and 15 epochs per layer; evaluation data are not used for parameter selection.
-
-All quantized rows below use real INT4 kernels and the same evaluation protocol. Only the new DuQuant checkpoints are shown. **PPL** is WikiText-2 test perplexity at sequence length 2048; all QA tasks are full zero-shot evaluations. **Avg.** is the unweighted mean of the seven QA columns.
-
-| Model | Method | PPL ↓ | PIQA ↑ | ARC-E ↑ | ARC-C ↑ | BoolQ ↑ | HellaSwag ↑ | WinoGrande ↑ | LAMBADA ↑ | Avg. ↑ |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| LLaMA-2-7B | FP16 | 5.472 | 78.40 | 69.32 | 40.61 | 71.10 | 72.95 | 67.09 | 73.92 | 67.63 |
-|  | QuaRot | 6.430 | 74.97 | 67.42 | 38.74 | 68.44 | 68.35 | 63.61 | 70.83 | 64.62 |
-|  | SpinQuant | 6.666 | 74.48 | 65.57 | 37.80 | 69.57 | 66.95 | 62.35 | 69.92 | 63.81 |
-|  | FlatQuant | 5.774 | 77.37 | 69.02 | 38.31 | 68.90 | 70.78 | 65.90 | 72.91 | 66.17 |
-|  | **DuQuant (RTN)** | 5.818 | 77.26 | 68.64 | 38.99 | 71.53 | 70.80 | 66.22 | 71.61 | 66.44 |
-|  | **DuQuant (GPTQ)** | 5.791 | 76.71 | 67.97 | 38.74 | 71.10 | 70.70 | 66.30 | 71.96 | 66.21 |
-| Qwen3-1.7B-Base | FP16 | 9.388 | 75.90 | 73.78 | 45.05 | 79.08 | 66.52 | 64.17 | 63.77 | 66.90 |
-|  | QuaRot | 15.200 | 68.61 | 64.39 | 37.80 | 65.96 | 55.86 | 53.83 | 48.11 | 56.36 |
-|  | SpinQuant | 14.180 | 68.61 | 67.63 | 38.99 | 66.88 | 55.40 | 56.35 | 48.55 | 57.49 |
-|  | FlatQuant | 11.547 | 71.55 | 69.32 | 40.61 | 70.34 | 63.05 | 60.06 | 57.31 | 61.75 |
-|  | **DuQuant (RTN)** | 10.700 | 72.36 | 71.89 | 43.00 | 75.11 | 62.09 | 62.27 | 57.66 | 63.48 |
-|  | **DuQuant (GPTQ)** | 10.820 | 72.14 | 70.71 | 42.15 | 71.80 | 61.71 | 60.93 | 59.09 | 62.65 |
-
-Accuracy values are percentages. ARC-C and HellaSwag use normalized accuracy; other tasks use accuracy. See the [shared evaluation protocol](benchmarks/qa_compare/README.md).
-
-Quantization formats and scoring are matched; transform-learning procedures and budgets are method-specific. LLaMA-2 uses released SpinQuant/FlatQuant transforms, while Qwen3 uses local adaptations. FlatQuant uses its learned transforms with our common clipping-search/GPTQ pipeline, rather than its native quantizer defaults.
-
-Both new DuQuant exports on both models match the independent integer reference exactly on 32 full-model likelihood requests. This checks the prefill path; [cached-decode rounding diagnostics](duquant_cuda/CALIBRATED.md#kv-modes) are reported separately. Full results and paired-bootstrap intervals: [experiment report](benchmarks/duquant_reconstruction_comparison.md). Reproduction: [CUDA backend](duquant_cuda/README.md), [LLaMA-2](benchmarks/llama_reconstruct/README.md), [Qwen3](benchmarks/qwen3_compare/duquant_reconstruct/README.md).
 
 ## 🔧 Installation
 ```bash
-conda create -n duquant python=3.10 -y
-conda activate duquant
-git clone https://github.com/Hsu1023/DuQuant.git
-pip install --upgrade pip 
+conda create -n duquant-video python=3.11 -y
+conda activate duquant-video
+pip install torch==2.8.0
 pip install -r requirements.txt
 ```
 
 ## ⚙️ Usage
-### 1. Preprocessing
+### 1. Quick verification
+Run the offline H3 and Wan2.2 checks on CPU with synthetic weights and run the unit test suite:
+
 ```bash
-python get_rot.py # need to be run only once for all models
-python generate_act_scale_shift.py --model PATH_OF_MODEL # need to be run only once for each model (path can be hugging-face hub path or relative path)
+python -m duquant_video smoke --config examples/h3/smoke.json --device cpu --output ./outputs/h3_smoke
+python -m duquant_video smoke --config examples/wan22/smoke.json --device cpu --output ./outputs/wan22_smoke
+python -m unittest discover -s tests -v
 ```
 
-### 2. Quantization
-The bash script for `DuQuant` can be found in `run.sh`. You can choose the model to be quantized by providing model path after `--model` order. To evaluate `DuQuant + lwc` method, you can run `run_lwc.sh` script. In addition, you can add `--save_dir` to save the quantized models, and use `--resume` to reload the saved models. 
+### 2. MiniMax H3 block conversion
+Set `CAPTURES` to a directory containing the captured BF16 weights and activations for one H3 block (`attn.qkv_proj`, `attn.out_proj`, `mlp.fc1`, and `mlp.fc2`), then pack all four tensor-parallel ranks:
 
+```bash
+python -m duquant_video.h3 --config examples/h3/dit.json --inputs "$CAPTURES" --output ./outputs/h3_block
+```
 
-#### Explanation of arguments:
-- `--model`: the local model path or huggingface format.
-- `--wbits`: weight quantization bits.
-- `--abits`: activation quantization bits.
-- `--block_size`: the block size of rotation matrices.
-- `--max_rotation_step`: the max greedy search steps of rotation transformation.
-- `--permutation_times`: the time of permutation transformation.
-- `--swc`: the ratio of weight clipping (enable without LWC operation).
-- `--lac`: the ratio of activation clipping.
-- `--lwc`: activate the Learnable Weight Clipping (LWC).
-- `--epochs`: the training epochs of LWC.
-- `--resume`: loading pre-trained DuQuant parameters.
-- `--multigpu`: to inference larger network on multiple GPUs.
-- `--save_dir`: saving the quantization model for further exploration.
-- `--eval_ppl`: evaluating the perplexity of quantized models.
-- `--tasks`: evaluating on the zero-shot tasks.
-- `--eval_mmlu`: evaluating on the MMLU benchmarks.
-- `--mmlu_data_dir`: data path of the MMLU benchmarks.
-- `--eval_mtbench`: evaluating on the MT-Bench.
+Load a packed projection in Python with `ShardedInt4Linear`:
 
+```python
+import torch
+from duquant_video import ShardedInt4Linear
 
-### 3. Model Zoo
+qkv = ShardedInt4Linear.load("./outputs/h3_block/attn.qkv_proj.safetensors")
+x = torch.randn(17, qkv.in_features, dtype=torch.bfloat16)
+q, k, v = qkv(x).chunk(3, dim=-1)
+```
 
-Currently, we support LLaMA series (LLaMA 1, 2 and 3), Vicuna series, and Mistral models. 
+See [docs/h3.md](docs/h3.md) for capture tensor shapes and CUDA packed-kernel verification.
 
-| Models      | 7B/8B | 13B  | 30B  | 65B/70B |
-| ----------- | ----- | ---- | ---- | ------- |
-| LLaMA1      | ✅     | ✅    | ✅    | ✅       |
-| LLaMA2      | ✅     | ✅    | ---  | ✅       |
-| LLaMA3      | ✅     | ---  | ---  | ✅       |
-| Vicuna-v1.5 | ✅     | ✅    | ---  | ---     |
-| Mistral     | ✅     | ---  | ---  | ---     |
+### 3. Wan2.2 calibration and generation
+Capture calibration activations from a local `Wan2.2-T2V-A14B` checkpoint, export both W4A4 noise experts, and generate a video tensor:
 
-## 📜 Result
+```bash
+python -m duquant_video capture --checkpoint "$CKPT" --config examples/wan22/a14b.json --prompts calibration.txt --output ./outputs/inputs
+python -m duquant_video calibrate --checkpoint "$CKPT" --config examples/wan22/a14b.json --inputs ./outputs/inputs --output ./outputs/calibrated --side high
+python -m duquant_video calibrate --checkpoint "$CKPT" --config examples/wan22/a14b.json --inputs ./outputs/inputs --output ./outputs/calibrated --side low
+python -m duquant_video generate --checkpoint "$CKPT" --weights ./outputs/calibrated --prompt "A sailboat crosses a still lake." --seed 42 --output ./outputs/w4a4.safetensors
+```
 
-- DuQuant achieves SoTA performance in PPL evaluation under W4A4 quantization.
-![ppl](imgs/ppl.png)
-
-- DuQuant showcases robustness towards LLaMA3-8B quantization.
-![llama3](imgs/llama3.png)
-
+See [docs/video.md](docs/video.md) for `WAN_SOURCE` setup, projection clipping search (`reconstruct`), and `ShardedInt4Linear` utilities.
 
 ## 📂 Contact
 For immediate queries or further information, please open an issue or contact <xuhb20@mails.tsinghua.edu.cn> or <haokun.lin@cripac.ia.ac.cn>.
@@ -169,10 +136,12 @@ For immediate queries or further information, please open an issue or contact <x
 ## 🙏 Acknowledgement
 This repo is built upon the following projects:
 
+* [MiniMax H3](https://huggingface.co/MiniMaxAI/MiniMax-H3)
+* [Wan2.2](https://github.com/Wan-Video/Wan2.2)
+* [FlashAttention](https://github.com/Dao-AILab/flash-attention)
+* [SageAttention2](https://github.com/thu-ml/SageAttention)
+* [VBench](https://github.com/Vchitect/VBench)
 * [OmniQuant](https://github.com/OpenGVLab/OmniQuant)
-* [IntactKV](https://github.com/ruikangliu/IntactKV)
-* [EAGLE](https://github.com/SafeAILab/EAGLE)
-* [FastChat](https://github.com/lm-sys/FastChat)
 
 We thank the authors for their code.
 

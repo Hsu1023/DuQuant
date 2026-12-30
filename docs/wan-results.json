@@ -1,0 +1,74 @@
+{
+  "scores": {
+    "bf16-flash": {
+      "aesthetic_quality": 0.6616730440047479,
+      "imaging_quality": 0.6858562163921778,
+      "subject_consistency": 0.9395531680046891
+    },
+    "duquant-int4-flash": {
+      "aesthetic_quality": 0.6389488491319841,
+      "imaging_quality": 0.6857763447388701,
+      "subject_consistency": 0.9378171186842438
+    },
+    "duquant-int4-sage2": {
+      "aesthetic_quality": 0.6378687501594584,
+      "imaging_quality": 0.6839125840787026,
+      "subject_consistency": 0.9368872851961189
+    },
+    "duquant-recon-flash": {
+      "aesthetic_quality": 0.6467721244340302,
+      "imaging_quality": 0.6846596515882888,
+      "subject_consistency": 0.9426896185381338
+    },
+    "duquant-recon-sage2": {
+      "aesthetic_quality": 0.6460251583847948,
+      "imaging_quality": 0.6869968779647586,
+      "subject_consistency": 0.941735005694338
+    }
+  },
+  "timings": {
+    "end_to_end_seconds": {
+      "medians": {
+        "bf16-flash": 2066.2622927916236,
+        "duquant-int4-flash": 2005.3566026357003,
+        "duquant-int4-sage2": 1816.2620841530152,
+        "duquant-recon-flash": 2003.3167914808728,
+        "duquant-recon-sage2": 1816.0690397005528
+      },
+      "speedup_vs_bf16": {
+        "bf16-flash": 1.0,
+        "duquant-int4-flash": 1.0303715010466832,
+        "duquant-int4-sage2": 1.137645448209195,
+        "duquant-recon-flash": 1.0314206427952022,
+        "duquant-recon-sage2": 1.1377663776110212
+      }
+    },
+    "denoise_seconds": {
+      "medians": {
+        "bf16-flash": 2027.1884754793718,
+        "duquant-int4-flash": 1979.9080419521779,
+        "duquant-int4-sage2": 1790.1353241000324,
+        "duquant-recon-flash": 1976.28765452886,
+        "duquant-recon-sage2": 1789.7377329636365
+      },
+      "speedup_vs_bf16": {
+        "bf16-flash": 1.0,
+        "duquant-int4-flash": 1.023880115907088,
+        "duquant-int4-sage2": 1.1324219170405538,
+        "duquant-recon-flash": 1.025755775397305,
+        "duquant-recon-sage2": 1.1326734851382607
+      }
+    },
+    "peak_allocated_bytes": {
+      "medians": {
+        "bf16-flash": 45447590400,
+        "duquant-int4-flash": 24430973440,
+        "duquant-int4-sage2": 24430973440,
+        "duquant-recon-flash": 24431178240,
+        "duquant-recon-sage2": 24431178240
+      }
+    }
+  },
+  "prompts": 165,
+  "panel_sha256": "deb67cc1a6163ea7012c7afc42b9d096b81c20fd75d2cdc8a8f486db759841a6"
+}

@@ -1,0 +1,4 @@
+{
+  "geometry": {"hidden": 384, "heads": 4, "head_dim": 128, "intermediate": 512, "ranks": 4},
+  "calibration": {"seed": 42, "rotation_steps": 2, "rows_per_call": 16, "weight_clip": 0.8, "activation_clip": 0.9}
+}
