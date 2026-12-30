@@ -1,3 +1,9 @@
+from importlib.util import find_spec
+from unittest import SkipTest
+
+if find_spec("triton") is None:
+    raise SkipTest("The packed CUDA backend requires Triton")
+
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'benchmarks'))

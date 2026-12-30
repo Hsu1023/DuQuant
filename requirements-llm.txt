@@ -1,0 +1,16 @@
+# Tested direct pins for the Python 3.11 HF/vendored-evaluation environment.
+-r requirements.txt
+torch==2.6.0
+torchvision==0.21.0
+numpy==1.26.4
+pandas==2.2.3
+peft==0.7.1
+accelerate==0.25.0
+pyarrow==15.0.2
+pytest==8.3.5
+sentencepiece==0.2.0
+protobuf==4.25.8
+nltk==3.9.1
+openai==0.28.1
+termcolor==2.5.0
+huggingface-hub==0.25.2

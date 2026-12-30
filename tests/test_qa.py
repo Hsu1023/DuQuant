@@ -1,4 +1,10 @@
 """Independent scorer alignment and comparator integer arithmetic checks."""
+from importlib.util import find_spec
+from unittest import SkipTest
+
+if find_spec("triton") is None:
+    raise SkipTest("The packed CUDA backend requires Triton")
+
 import sys
 from pathlib import Path
 import unittest

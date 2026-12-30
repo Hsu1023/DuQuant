@@ -15,8 +15,11 @@ Welcome to the official code repository for "[DuQuant: Distributing Outliers via
 
 🔍 For more details, please refer to the project page: [https://duquant.github.io/](https://duquant.github.io/).
 
+Branches: [`main`](https://github.com/Hsu1023/DuQuant/tree/main) (LLMs) · [`legacy`](https://github.com/Hsu1023/DuQuant/tree/legacy) (pre-refactor LLMs)
+
 
 ## 📰 News
+* [2026/12/30] 🛠️ We refactor the LLM codebase with [nanolize](https://github.com/NVlabs/nanolize) (**33.7%** fewer lines across 38 core files)! See [Codebase refactoring](#codebase-refactoring) and [`legacy`](https://github.com/Hsu1023/DuQuant/tree/legacy).
 * [2026/11/25] ⚡ We release real INT4 CUDA inference backends for DuQuant on Ampere (A100/A40), Ada (RTX 4090) and Hopper (GH200): W4A4KV4 with packed INT4 weights and KV cache, up to **2.68×** end-to-end speedup and **~70%** lower peak memory on LLaMA-2-7B! See [Ampere](#ampere-int4-inference), [Ada](#ada-int4-inference) and [Hopper](#hopper-int4-inference).
 * [2026/04/21] 🚀 We Release [DuQuant++](https://github.com/Hsu1023/DuQuant-v2) for MXFP4 quantization!
 * [2024/09/26] 🌟 Our DuQuant paper has been accepted for a Oral presentation at NeurIPS 2024 (only top 1% out of 15,671 submissions)! 🎉 Cheers!
@@ -101,6 +104,18 @@ Quantization formats and scoring are matched; transform-learning procedures and 
 
 Both new DuQuant exports on both models match the independent integer reference exactly on 32 full-model likelihood requests. This checks the prefill path; [cached-decode rounding diagnostics](duquant_cuda/CALIBRATED.md#kv-modes) are reported separately. Full results and paired-bootstrap intervals: [experiment report](benchmarks/duquant_reconstruction_comparison.md). Reproduction: [CUDA backend](duquant_cuda/README.md), [LLaMA-2](benchmarks/llama_reconstruct/README.md), [Qwen3](benchmarks/qwen3_compare/duquant_reconstruct/README.md).
 
+## Codebase refactoring
+
+We refactor the Python LLM modules with [nanolize](https://github.com/NVlabs/nanolize). We retain all 58 original `main.py` CLI options (adding `--seqlen`, `--calib-text`, and `--eval-text`), all 272 original public callable names, and byte-identical copies of the 6 CUDA `.cu` and `.cuh` files and 2 standalone Triton kernel modules (`kv4.py` and `lwc_quant.py`).
+
+| Core files | Tokens ↓ | Lines of code ↓ |
+|---|---:|---:|
+| 30 Python files | 62,336 → 43,562 (**−30.1%**) | 6,863 → 4,042 (**−41.1%**) |
+| 8 preserved kernel files (6 CUDA, 2 Triton) | 23,410 (unchanged) | 1,510 (unchanged) |
+| **38 files in total** | 85,746 → 66,972 (**−21.9%**) | 8,373 → 5,552 (**−33.7%**) |
+
+Learnable Equivalent Transformation (LET) now refreshes its reciprocal scale after the final optimizer step and on `--resume`, and applies initialized or resumed scales under `--let --epochs 0`. For exact pre-refactor reproduction, use [`legacy`](https://github.com/Hsu1023/DuQuant/tree/legacy) (`ed1dd69`).
+
 ## 🔧 Installation
 ```bash
 conda create -n duquant python=3.10 -y
@@ -109,6 +124,8 @@ git clone https://github.com/Hsu1023/DuQuant.git
 pip install --upgrade pip 
 pip install -r requirements.txt
 ```
+
+For a pinned Python 3.11 LLM evaluation environment (`torch==2.6.0`), see [`requirements-llm.txt`](requirements-llm.txt). Packed decoding in `duquant_cuda` requires a separate environment with `triton>=3.3.0`, such as `torch>=2.8.0`.
 
 ## ⚙️ Usage
 ### 1. Preprocessing
@@ -140,6 +157,9 @@ The bash script for `DuQuant` can be found in `run.sh`. You can choose the model
 - `--eval_mmlu`: evaluating on the MMLU benchmarks.
 - `--mmlu_data_dir`: data path of the MMLU benchmarks.
 - `--eval_mtbench`: evaluating on the MT-Bench.
+- `--calib-text`: local UTF-8 text file for calibration.
+- `--eval-text`: local UTF-8 text file for perplexity evaluation with `--eval_ppl`.
+- `--seqlen`: sequence length for calibration and perplexity evaluation (default 2048).
 
 
 ### 3. Model Zoo

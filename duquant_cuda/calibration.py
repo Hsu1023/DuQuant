@@ -1,63 +1,60 @@
-"""Exportable train-only DuQuant rotation calibration and folded smoothing.
-
-Uses the repository's UniformAffineQuantizer search unchanged. The inference
-attention remains this backend's Flash SDPA implementation, not main.py's eager
-attention. No LWC/LET optimization is performed.
-"""
-
 import torch
 
 
 @torch.no_grad()
 def apply_smoothing(weights, scales):
-    """Fold the four positive scales as in smooth_and_let_inplace (zero shifts)."""
-    q, u, o, d = (scales[k] for k in ("qkv", "gate_up", "o", "down"))
-    weights["input_layernorm.weight"].div_(q)
-    for name in ("q", "k", "v"):
-        weights[f"self_attn.{name}_proj.weight"].mul_(q[None])
-    weights["post_attention_layernorm.weight"].div_(u)
-    for name in ("gate", "up"):
-        weights[f"mlp.{name}_proj.weight"].mul_(u[None])
+    for norm, s, projs in (
+        ("input_layernorm", scales["qkv"], ("self_attn.q", "self_attn.k", "self_attn.v")),
+        ("post_attention_layernorm", scales["gate_up"], ("mlp.gate", "mlp.up")),
+    ):
+        weights[f"{norm}.weight"].div_(s)
+        for proj in projs:
+            weights[f"{proj}_proj.weight"].mul_(s[None])
+    d, o = scales["down"], scales["o"]
     weights["mlp.up_proj.weight"].div_(d[:, None])
     weights["mlp.down_proj.weight"].mul_(d[None])
-    kv_h = weights["self_attn.v_proj.weight"].shape[0]
-    groups = o.numel() // kv_h
-    grouped_o = o.reshape(kv_h // 128, groups, 128)
+    v_weight = weights["self_attn.v_proj.weight"]
+    kv_h = v_weight.shape[0]
+    grouped_o = o.reshape(kv_h // 128, o.numel() // kv_h, 128)
     if not torch.equal(grouped_o, grouped_o[:, :1].expand_as(grouped_o)):
         raise ValueError("GQA output scales must be tied across repeated V heads")
-    weights["self_attn.v_proj.weight"].div_(grouped_o[:, 0].reshape(-1, 1))
+    v_weight.div_(grouped_o[:, 0].reshape(-1, 1))
     weights["self_attn.o_proj.weight"].mul_(o[None])
 
 
 def smoothing_scales(weights, maxima, alpha):
-    sources = {
-        "qkv": "self_attn.q_proj.weight",
-        "gate_up": "mlp.up_proj.weight",
-        "o": "self_attn.o_proj.weight",
-        "down": "mlp.down_proj.weight",
-    }
+    sources = (
+        ("qkv", "self_attn.q_proj.weight"),
+        ("gate_up", "mlp.up_proj.weight"),
+        ("o", "self_attn.o_proj.weight"),
+        ("down", "mlp.down_proj.weight"),
+    )
     result = {}
-    for name, key in sources.items():
-        act = maxima[name].half().clamp(min=1.0e-5)
-        w = weights[key].abs().amax(0).clamp(min=1.0e-5)
+    for name, key in sources:
+        act = maxima[name].half().clamp(min=1e-5)
+        w = weights[key].abs().amax(0).clamp(min=1e-5)
         if name == "o":
             kv_heads = weights["self_attn.v_proj.weight"].shape[0] // 128
             groups = act.numel() // (kv_heads * 128)
             if groups > 1:
-                # One V head supplies several Q heads. Their output scales
-                # must agree so scaling can be folded into that single V.
-                act = act.reshape(kv_heads, groups, 128).amax(1, keepdim=True).expand(-1, groups, -1).reshape(-1)
-                w = w.reshape(kv_heads, groups, 128).amax(1, keepdim=True).expand(-1, groups, -1).reshape(-1)
-        result[name] = (act.pow(alpha) / w.pow(1 - alpha)).clamp(min=0.01)
-        if not torch.isfinite(result[name]).all():
+                act, w = (
+                    t.reshape(kv_heads, groups, 128).amax(1, keepdim=True).expand(-1, groups, -1).reshape(-1)
+                    for t in (act, w)
+                )
+        scale = (act.pow(alpha) / w.pow(1 - alpha)).clamp(min=0.01)
+        if not torch.isfinite(scale).all():
             raise ValueError("Nonfinite smoothing scale")
+        result[name] = scale
     return result
 
 
 def install_rotation_base(n=128):
-    """Construct only the required Rot.pkl entry, using get_rot.py's Givens order."""
     import utils
 
+    if not torch.cuda.is_available():
+        from get_rot import rotation_base
+        utils.Rot[n] = rotation_base(n)
+        return
     r = torch.eye(n, device="cuda")
     for i in range(n - 1):
         step = torch.eye(n, device="cuda")
@@ -82,19 +79,10 @@ class CalibratingLinear(torch.nn.Module):
         if self.exported_rotations is not None:
             raise RuntimeError("Rotation calibration must run only once per projection")
         q = UniformAffineQuantizer(
-            n_bits=4,
-            quant_method="duquant",
-            block_size=128,
-            max_rotation_step=self.steps,
-            permutation_times=1,
-            dynamic_method="per_token",
-            lac=0.9,
+            n_bits=4, quant_method="duquant", block_size=128,
+            max_rotation_step=self.steps, permutation_times=1,
+            dynamic_method="per_token", lac=0.9,
         )
         q.online_duquant_cali(x.reshape(-1, x.shape[-1]))
-        self.exported_rotations = (
-            q.R[0].contiguous(),
-            q.permutation_list[0].to(x.device),
-            q.R[1].contiguous(),
-        )
-        fake = FakeLinear(self.weight, self.exported_rotations)
-        return fake(x)
+        self.exported_rotations = (q.R[0].contiguous(), q.permutation_list[0].to(x.device), q.R[1].contiguous())
+        return FakeLinear(self.weight, self.exported_rotations)(x)

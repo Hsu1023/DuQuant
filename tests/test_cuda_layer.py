@@ -1,5 +1,11 @@
 """GPU numerical tests. python -m unittest discover -s tests -v"""
 
+from importlib.util import find_spec
+from unittest import SkipTest
+
+if find_spec("triton") is None:
+    raise SkipTest("The packed CUDA backend requires Triton")
+
 import unittest
 import torch
 import triton

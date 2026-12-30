@@ -1,3 +1,10 @@
+from importlib.util import find_spec
+from inspect import signature
+from unittest import SkipTest
+
+if find_spec("triton") is None:
+    raise SkipTest("The packed CUDA backend requires Triton")
+
 import unittest
 import torch
 from torch.nn.attention import sdpa_kernel, SDPBackend
@@ -22,6 +29,38 @@ def small_weights(h=256, i=512):
     return w
 
 
+def hf_decoder(config):
+    from transformers.models.llama.modeling_llama import LlamaDecoderLayer
+
+    config._attn_implementation = "sdpa"
+    kwargs = {"layer_idx": 0} if "layer_idx" in signature(LlamaDecoderLayer).parameters else {}
+    return LlamaDecoderLayer(config, **kwargs)
+
+
+def hf_forward(layer, x, positions, embeddings, cache=None, use_cache=False):
+    params = signature(layer.forward).parameters
+    kwargs = dict(position_ids=positions[None], use_cache=use_cache)
+    if "position_embeddings" in params:
+        kwargs["position_embeddings"] = embeddings
+    if "cache_position" in params:
+        kwargs["cache_position"] = positions
+    if "layer_idx" in signature(type(layer)).parameters:
+        if use_cache and cache is None:
+            from transformers.cache_utils import DynamicCache
+            cache = DynamicCache()
+    elif len(positions) > 1:
+        # Transformers 4.35 uses eager attention and expects a causal mask from the caller.
+        n = len(positions)
+        mask = x.new_full((n, n), torch.finfo(x.dtype).min).triu(1)
+        kwargs["attention_mask"] = mask.expand(x.shape[0], 1, n, n)
+    if use_cache:
+        kwargs["past_key_values" if "past_key_values" in params else "past_key_value"] = cache
+    out = layer(x, **kwargs)
+    if use_cache and isinstance(out, tuple) and len(out) > 1:
+        cache = out[-1]
+    return (out[0] if isinstance(out, tuple) else out), cache
+
+
 @unittest.skipUnless(torch.cuda.is_available(), "CUDA required")
 class DecoderTests(unittest.TestCase):
     def setUp(self):
@@ -32,7 +71,6 @@ class DecoderTests(unittest.TestCase):
 
     def test_fp16_matches_huggingface(self):
         from transformers import LlamaConfig
-        from transformers.models.llama.modeling_llama import LlamaDecoderLayer
 
         config = LlamaConfig(
             hidden_size=256,
@@ -41,20 +79,17 @@ class DecoderTests(unittest.TestCase):
             num_key_value_heads=2,
             rms_norm_eps=1.0e-5,
         )
-        config._attn_implementation = "sdpa"
-        hf = LlamaDecoderLayer(config, 0).half().cuda().eval()
+        hf = hf_decoder(config).half().cuda().eval()
         hf.load_state_dict(self.weights, strict=True)
         fast = LlamaDecoderBlock(self.weights, self.rotations, "fp16")
         x = torch.randn(2, 9, 256, device="cuda", dtype=torch.float16)
         with sdpa_kernel(SDPBackend.FLASH_ATTENTION):
-            expected = hf(
-                x,
-                position_ids=torch.arange(9, device="cuda")[None, :],
-                position_embeddings=(
+            expected, _ = hf_forward(
+                hf, x, torch.arange(9, device="cuda"), (
                     fast.cos[:9][None].expand(2, -1, -1),
                     fast.sin[:9][None].expand(2, -1, -1),
                 ),
-            )[0]
+            )
             actual = fast(x, fast.cache(2, 16))
         torch.testing.assert_close(actual, expected, rtol=0.004, atol=0.004)
 

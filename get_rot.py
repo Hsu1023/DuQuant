@@ -1,41 +1,35 @@
-import numpy as np
+import pickle
 import torch
 from tqdm import tqdm
-import pickle
 
-device = 'cuda'
-
-for n in [int(2**i) for i in range(1, 13)]:
-
-    v_i = 1 / np.sqrt(n)
-
-    R = torch.eye(n).to(device)
-
-    def exchange(i, j, tensor):
-        indices_row = torch.arange(tensor.size(0))
-        indices_row[i], indices_row[j] = indices_row[j].item(), indices_row[i].item()
-        tensor = tensor[indices_row]
-
-        indices_col = torch.arange(tensor.size(1))
-        indices_col[i], indices_col[j] = indices_col[j].item(), indices_col[i].item()
-        tensor = tensor[:, indices_col]
-        return tensor
+device = "cuda"
 
 
-    for i in tqdm(range(n-1)):
-        rot_i = torch.eye(n).to(device)
-        cos = 1 / np.sqrt(i+2)
-        sin = np.sqrt(i+1) / np.sqrt(i+2)
-        rot_i[i, i] = rot_i[i + 1, i + 1] = cos
-        rot_i[i, i + 1] = -sin
-        rot_i[i + 1, i] = sin
-        R = torch.matmul(rot_i, R)
+def exchange(i, j, tensor):
+    r = torch.arange(tensor.size(0))
+    r[i], r[j] = r[j].item(), r[i].item()
+    c = torch.arange(tensor.size(1))
+    c[i], c[j] = c[j].item(), c[i].item()
+    return tensor[r][:, c]
 
-    R = exchange(0, n-1, R).cpu()
+
+def rotation_base(n):
+    """Build the same Givens product as Rot.pkl, updating just two rows per step."""
+    base = torch.eye(n)
+    for i in range(n - 1):
+        cos, sin = (i + 2) ** -0.5, ((i + 1) / (i + 2)) ** 0.5
+        pair = base.new_tensor([[cos, -sin], [sin, cos]])
+        base[i:i + 2] = pair @ base[i:i + 2]
+    return exchange(0, n - 1, base)
+
+
+if __name__ == "__main__":
     try:
-        dic = pickle.load(open('Rot.pkl', 'rb'))
-    except:
+        with open("Rot.pkl", "rb") as f:
+            dic = pickle.load(f)
+    except FileNotFoundError:
         dic = {}
-    dic.update({n: R})
-
-    pickle.dump(dic, open('Rot.pkl', 'wb'))
+    for i in tqdm(range(1, 13)):
+        dic[1 << i] = rotation_base(1 << i)
+    with open("Rot.pkl", "wb") as f:
+        pickle.dump(dic, f)

@@ -1,3 +1,9 @@
+from importlib.util import find_spec
+from unittest import SkipTest
+
+if find_spec("triton") is None:
+    raise SkipTest("The packed CUDA backend requires Triton")
+
 import unittest
 import torch
 from torch.nn.attention import sdpa_kernel, SDPBackend

@@ -32,14 +32,16 @@ This file covers the standalone Linear. The full decoder block is in [DECODER.md
 
 ## Usage and reproduction
 
-Run from the repository root. The dependencies exist on this machine; the paths below are the environment used for these measurements.
+The packed `duquant_cuda` decoder uses `tl.gather` and requires `triton>=3.3.0`. For `triton==3.3.x`, set `TRITON_PTXAS_PATH` to a CUDA 12.x `ptxas` executable. With CUDA 13, use `triton>=3.4.0` and a compatible PyTorch build. Check `python -m pip check` before running the decoder. CPU simulation does not require Triton.
+
+Run from the repository root in an activated CUDA environment. Set `CUDA_VISIBLE_DEVICES` to one assigned GPU. Point `CUDA_HOME` at your toolkit and `CUTLASS_PATH` at the CUTLASS source tree. For the last example, set `MODEL` to a local LLaMA-2-7B directory. The `--cold` flag in `benchmarks/bench_single_layer.py` loads `nvidia/cuda_runtime/lib/libcudart.so.12`, so omit `--cold` when that runtime library is absent.
 
 ```bash
-export CUDA_VISIBLE_DEVICES=4
-export CUDA_HOME=/usr/local/cuda-12.4
-export CUTLASS_PATH=/mnt/yichen/wyc/QDLM/QuaRot/third-party/cutlass
-export TRITON_CACHE_DIR=/tmp/duquant_triton
-export DUQUANT_PYTHON=/home/yichen/miniconda3/envs/hb/bin/python
+: "${CUDA_VISIBLE_DEVICES:?Select an assigned GPU}"
+: "${CUDA_HOME:?Set the CUDA toolkit directory}"
+: "${CUTLASS_PATH:?Set the CUTLASS source directory}"
+export TRITON_CACHE_DIR="$(mktemp -d)"
+export DUQUANT_PYTHON="$(command -v python)"
 
 # The first construction compiles the CUDA library; outputs and compile logs go to duquant_cuda/build/.
 # Construct and warm up before CUDA Graph capture.
@@ -48,7 +50,7 @@ export DUQUANT_PYTHON=/home/yichen/miniconda3/envs/hb/bin/python
 
 # Use the real Q/up/down weights of LLaMA-2 layer 0 (activations and rotations are still synthetic).
 "$DUQUANT_PYTHON" benchmarks/bench_single_layer.py \
-  --model /mnt/public_models/llama2-7b-hf --tokens 1,128,2048 --cold \
+  --model "${MODEL:?Set the model directory}" --tokens 1,128,2048 --cold \
   --output benchmarks/llama2_weights_reproduced.json
 ```
 

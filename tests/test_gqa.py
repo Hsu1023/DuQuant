@@ -1,3 +1,9 @@
+from importlib.util import find_spec
+from unittest import SkipTest
+
+if find_spec("triton") is None:
+    raise SkipTest("The packed CUDA backend requires Triton")
+
 import unittest
 
 import torch
@@ -5,7 +11,7 @@ from torch.nn.attention import sdpa_kernel, SDPBackend
 
 from duquant_cuda.calibration import apply_smoothing, smoothing_scales
 from duquant_cuda.decoder import LlamaDecoderBlock, random_rotations
-from test_decoder import small_weights
+from test_decoder import hf_decoder, hf_forward, small_weights
 
 
 def gqa_weights(kv_heads=1):
@@ -22,8 +28,6 @@ class GQATests(unittest.TestCase):
     @torch.inference_mode()
     def test_fp16_hf_prefill_and_decode(self):
         from transformers import LlamaConfig
-        from transformers.models.llama.modeling_llama import LlamaDecoderLayer
-        from transformers.cache_utils import DynamicCache
 
         torch.manual_seed(182)
         for kv_heads in (1, 2):
@@ -32,23 +36,20 @@ class GQATests(unittest.TestCase):
                 hidden_size=512, intermediate_size=1024, num_attention_heads=4,
                 num_key_value_heads=kv_heads, rms_norm_eps=1e-5,
             )
-            config._attn_implementation = "sdpa"
-            hf = LlamaDecoderLayer(config, 0).half().cuda().eval()
+            hf = hf_decoder(config).half().cuda().eval()
             hf.load_state_dict(weights, strict=True)
             fast = LlamaDecoderBlock(weights, {}, "fp16", max_position=32)
             x = torch.randn(2, 19, 512, device="cuda", dtype=torch.float16)
-            cache, hf_cache = fast.cache(2, 32), DynamicCache()
+            cache, hf_cache = fast.cache(2, 32), None
             self.assertEqual(cache.k.shape, (2, kv_heads, 32, 128))
             with sdpa_kernel(SDPBackend.FLASH_ATTENTION):
                 for start, end in ((0, 17), (17, 18), (18, 19)):
                     ids = torch.arange(start, end, device="cuda")
-                    expected = hf(
-                        x[:, start:end].contiguous(),
-                        position_ids=ids[None], position_embeddings=(
-                            fast.cos[start:end][None], fast.sin[start:end][None]
-                        ), past_key_value=hf_cache, use_cache=True,
-                        cache_position=ids,
-                    )[0]
+                    expected, hf_cache = hf_forward(
+                        hf, x[:, start:end].contiguous(), ids,
+                        (fast.cos[start:end][None], fast.sin[start:end][None]),
+                        hf_cache, use_cache=True,
+                    )
                     actual = fast(x[:, start:end].contiguous(), cache, start)
                     torch.testing.assert_close(actual, expected, atol=0.004, rtol=0.004)
 

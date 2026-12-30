@@ -1,10 +1,3 @@
-"""Full-model inference harness for the experimental LLaMA-2 W4A4 backend.
-
-Graphs capture a fixed prompt length and generation length. Each decode step
-uses the previous generated token and advances the cache; EOS is deliberately
-ignored for fixed-work benchmarking. This is not a serving engine.
-"""
-
 import gc
 import hashlib
 import json
@@ -14,172 +7,104 @@ import torch
 import torch.nn.functional as F
 from torch.nn.attention import SDPBackend, sdpa_kernel
 
-from .decoder import (
-    LlamaDecoderBlock,
-    _rms,
-    load_layer_weights,
-    random_rotations,
-    rms_reduction_width,
-)
-import triton
+from .backend import MODES, PROJS, DuQuantLinearCUDA, _reg_bufs, _req
+from .decoder import LlamaDecoderBlock, load_layer_weights, load_safetensors, random_rotations, rms_triton
 
-from .backend import DuQuantLinearCUDA
+
+def _sha256(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 class LlamaInferenceModel(torch.nn.Module):
     def __init__(self, blocks, embedding, final_norm, lm_head, eps):
         super().__init__()
         self.blocks = torch.nn.ModuleList(blocks)
-        self.register_buffer("embedding", embedding)
-        self.register_buffer("final_norm", final_norm)
-        self.register_buffer("lm_head", lm_head)
-        self.h = embedding.shape[1]
-        self.eps = eps
-        # Decode-time cross-layer L2 prefetch on Hopper: each DuQuant linear
-        # knows the next one in execution order (qkv, o, gate_up, down, ...).
+        _reg_bufs(self, embedding=embedding, final_norm=final_norm, lm_head=lm_head)
+        self.h, self.eps = embedding.shape[1], eps
         chain = [
-            getattr(block, name, None)
-            for block in self.blocks
-            for name in ("qkv", "o", "gate_up", "down")
+            lin for block in self.blocks for name in PROJS
+            if isinstance((lin := getattr(block, name, None)), DuQuantLinearCUDA)
         ]
-        chain = [lin for lin in chain if isinstance(lin, DuQuantLinearCUDA)]
         for cur, nxt in zip(chain, chain[1:]):
-            object.__setattr__(cur, "prefetch_next", nxt)  # plain reference, not a submodule
+            object.__setattr__(cur, "prefetch_next", nxt)
 
     def caches(self, batch, capacity):
         return [block.cache(batch, capacity) for block in self.blocks]
 
     def forward(self, token_ids, caches, position=0, last_token_only=True):
-        if len(caches) != len(self.blocks):
-            raise ValueError("One KV cache per layer is required")
+        _req(len(caches) == len(self.blocks), "One KV cache per layer is required")
         x = F.embedding(token_ids, self.embedding)
         for block, cache in zip(self.blocks, caches):
             x = block(x, cache, position)
-        # Generation needs only the last prediction; PPL scores every position.
         if last_token_only:
             x = x[:, -1:].contiguous()
-        normalized = torch.empty_like(x)
-        _rms[(x.numel() // self.h,)](
-            x,
-            self.final_norm,
-            normalized,
-            x,
-            None,
-            x.numel() // self.h,
-            self.h,
-            self.eps,
-            False,
-            triton.next_power_of_2(self.h),
-            rms_reduction_width(x.numel() // self.h, self.h),
-            enable_fp_fusion=False,
-        )
-        if last_token_only:
-            return F.linear(normalized[:, 0], self.lm_head)
-        return F.linear(normalized, self.lm_head)
+        normalized, _ = rms_triton(x, self.final_norm, self.eps)
+        return F.linear(normalized[:, 0] if last_token_only else normalized, self.lm_head)
 
     @classmethod
     @torch.inference_mode()
     def from_pretrained(cls, path, mode="cuda", seed=42, calibration=None, kv_bits=None):
-        from safetensors import safe_open
-
-        if mode not in ("cuda", "fp16", "reference", "integer_reference"):
-            raise ValueError("Unsupported inference/reference mode")
+        _req(mode in MODES, "Unsupported inference/reference mode")
         path = Path(path)
-        cfg = json.loads((path / "config.json").read_text())
-        calibration_info = None
+        cfg, cal_info = json.loads((path / "config.json").read_text()), None
+        n_layers = cfg["num_hidden_layers"]
         if calibration is not None:
             from .calibration import apply_smoothing
 
             calibration = Path(calibration)
             raw = (calibration / "manifest.json").read_bytes()
-            calibration_info = json.loads(raw)
-            if mode == "fp16":
-                raise ValueError("Use the original FP16 checkpoint as baseline")
-            if (
-                calibration_info["status"] != "complete"
-                or calibration_info["format_version"] != 1
-                or len(calibration_info["layers"]) != cfg["num_hidden_layers"]
-                or calibration_info["config_sha256"]
-                != hashlib.sha256((path / "config.json").read_bytes()).hexdigest()
-                or Path(calibration_info["model"]).resolve() != path.resolve()
-            ):
-                raise ValueError(
-                    "Calibration is incomplete or belongs to a different model"
-                )
-            calibration_info["manifest_sha256"] = hashlib.sha256(raw).hexdigest()
-        if cfg.get("model_type") not in ("llama", "mistral"):
-            raise ValueError("Only LLaMA and Mistral decoder layouts are supported")
-        if cfg["hidden_size"] // cfg["num_attention_heads"] != 128:
-            raise ValueError("Only head_dim=128 is supported")
-        if cfg.get("rope_scaling") or cfg.get("sliding_window"):
-            raise ValueError("Scaled RoPE and sliding-window attention are not supported")
-        if cfg.get("attention_bias", False) or cfg.get("mlp_bias", False):
-            raise ValueError("Biased projections are not supported")
+            cal_info = json.loads(raw)
+            _req(mode != "fp16", "Use the original FP16 checkpoint as baseline")
+            _req(
+                cal_info["status"] == "complete"
+                and cal_info["format_version"] == 1
+                and len(cal_info["layers"]) == n_layers
+                and cal_info["config_sha256"] == _sha256(path / "config.json")
+                and Path(cal_info["model"]).resolve() == path.resolve(),
+                "Calibration is incomplete or belongs to a different model",
+            )
+            cal_info["manifest_sha256"] = hashlib.sha256(raw).hexdigest()
+        for cond, msg in (
+            (cfg.get("model_type") in ("llama", "mistral"), "Only LLaMA and Mistral decoder layouts are supported"),
+            (cfg["hidden_size"] // cfg["num_attention_heads"] == 128, "Only head_dim=128 is supported"),
+            (not (cfg.get("rope_scaling") or cfg.get("sliding_window")), "Scaled RoPE and sliding-window attention are not supported"),
+            (not (cfg.get("attention_bias", False) or cfg.get("mlp_bias", False)), "Biased projections are not supported"),
+        ):
+            _req(cond, msg)
         torch.manual_seed(seed)
         blocks = []
-        for idx in range(cfg["num_hidden_layers"]):
+        for idx in range(n_layers):
             weights, _ = load_layer_weights(path, idx)
-            weight_clips = None
-            quantization = None
-            if calibration_info is not None:
-                entry = calibration_info["layers"][idx]
-                filename = calibration / entry["file"]
-                if (
-                    entry["index"] != idx
-                    or hashlib.sha256(filename.read_bytes()).hexdigest()
-                    != entry["sha256"]
-                ):
-                    raise ValueError("Calibration layer integrity check failed")
-                state = torch.load(filename, map_location="cuda", weights_only=True)
+            weight_clips = quantization = None
+            if cal_info is not None:
+                entry = cal_info["layers"][idx]
+                fn = calibration / entry["file"]
+                _req(entry["index"] == idx and _sha256(fn) == entry["sha256"], "Calibration layer integrity check failed")
+                state = torch.load(fn, map_location="cuda", weights_only=True)
                 apply_smoothing(weights, state["scales"])
                 rotations = state["rotations"]
-                if calibration_info.get("lwc_epochs", 0) > 0:
-                    weight_clips = state["weight_clips"]
-                if calibration_info.get("ptq"):
-                    quantization = state["quantization"]
+                weight_clips = state["weight_clips"] if cal_info.get("lwc_epochs", 0) > 0 else None
+                quantization = state["quantization"] if cal_info.get("ptq") else None
                 del state
             else:
-                rotations = (
-                    random_rotations(
-                        cfg["hidden_size"], cfg["intermediate_size"], "cuda"
-                    )
-                    if mode != "fp16"
-                    else {}
-                )
+                rotations = {} if mode == "fp16" else random_rotations(cfg["hidden_size"], cfg["intermediate_size"], "cuda")
             block = LlamaDecoderBlock(
-                weights,
-                rotations,
-                mode,
-                eps=cfg["rms_norm_eps"],
-                max_position=cfg["max_position_embeddings"],
+                weights, rotations, mode,
+                eps=cfg["rms_norm_eps"], max_position=cfg["max_position_embeddings"],
                 rope_theta=cfg.get("rope_theta", 10000.0),
-                weight_clips=weight_clips,
-                kv_bits=kv_bits,
-                quantization=quantization,
+                weight_clips=weight_clips, kv_bits=kv_bits, quantization=quantization,
             )
-            if block.kv_heads != cfg.get("num_key_value_heads", block.heads):
-                raise ValueError("KV projection shape differs from model configuration")
+            _req(block.kv_heads == cfg.get("num_key_value_heads", block.heads), "KV projection shape differs from model configuration")
             if blocks:
-                # RoPE and the fixed attention transform are identical across layers.
-                block.cos = blocks[0].cos
-                block.sin = blocks[0].sin
-                block.hadamard = blocks[0].hadamard
+                block.cos, block.sin, block.hadamard = blocks[0].cos, blocks[0].sin, blocks[0].hadamard
             blocks.append(block)
             del weights, rotations, block
             if idx % 8 == 7:
-                print(
-                    f"Loaded {idx + 1}/{cfg['num_hidden_layers']} layers ({mode})",
-                    flush=True,
-                )
-        index = json.loads((path / "model.safetensors.index.json").read_text())[
-            "weight_map"
-        ]
-        extras = []
-        for key in ("model.embed_tokens.weight", "model.norm.weight", "lm_head.weight"):
-            with safe_open(str(path / index[key]), framework="pt", device="cpu") as f:
-                extras.append(f.get_tensor(key).to(device="cuda", dtype=torch.float16))
-        model = cls(blocks, *extras, cfg["rms_norm_eps"]).eval()
-        model.calibration_info = calibration_info
+                print(f"Loaded {idx + 1}/{n_layers} layers ({mode})", flush=True)
+        extra_keys = ("model.embed_tokens.weight", "model.norm.weight", "lm_head.weight")
+        loaded = load_safetensors(path, keys=extra_keys, device="cuda")
+        model = cls(blocks, *(loaded[k] for k in extra_keys), cfg["rms_norm_eps"]).eval()
+        model.calibration_info = cal_info
         gc.collect()
         torch.cuda.synchronize()
         torch.cuda.empty_cache()
@@ -187,24 +112,16 @@ class LlamaInferenceModel(torch.nn.Module):
 
 
 class GenerationSession:
+    prefill_graph = decode_graph = None
+
     def __init__(self, model, prompt_ids, new_tokens):
-        if prompt_ids.ndim != 2 or prompt_ids.shape[1] < 1 or new_tokens < 1:
-            raise ValueError("Nonempty prompt and generation required")
-        self.model = model
-        self.prompt = prompt_ids.clone()
-        self.prompt_length = prompt_ids.shape[1]
-        self.new_tokens = new_tokens
+        _req(prompt_ids.ndim == 2 and prompt_ids.shape[1] >= 1 and new_tokens >= 1, "Nonempty prompt and generation required")
+        self.model, self.prompt = model, prompt_ids.clone()
+        self.prompt_length, self.new_tokens = prompt_ids.shape[1], new_tokens
         capacity = self.prompt_length + new_tokens - 1
-        if capacity > model.blocks[0].cos.shape[0]:
-            raise ValueError("Request exceeds RoPE context limit")
+        _req(capacity <= model.blocks[0].cos.shape[0], "Request exceeds RoPE context limit")
         self.caches = model.caches(prompt_ids.shape[0], capacity)
-        self.generated = torch.empty(
-            (prompt_ids.shape[0], new_tokens),
-            device=prompt_ids.device,
-            dtype=torch.long,
-        )
-        self.prefill_graph = None
-        self.decode_graph = None
+        self.generated = torch.empty((prompt_ids.shape[0], new_tokens), device=prompt_ids.device, dtype=torch.long)
 
     def prefill(self):
         logits = self.model(self.prompt, self.caches)
@@ -213,11 +130,7 @@ class GenerationSession:
 
     def decode(self):
         for step in range(1, self.new_tokens):
-            logits = self.model(
-                self.generated[:, step - 1 : step],
-                self.caches,
-                self.prompt_length + step - 1,
-            )
+            logits = self.model(self.generated[:, step - 1 : step], self.caches, self.prompt_length + step - 1)
             self.generated[:, step].copy_(logits.argmax(-1))
 
     @torch.inference_mode()
@@ -229,31 +142,26 @@ class GenerationSession:
 
     @torch.inference_mode()
     def capture(self):
-        # Warm every actual sequence length/position before graph capture.
         expected = self.eager().clone()
         torch.cuda.synchronize()
-        stream = torch.cuda.Stream()
+        stream, pool = torch.cuda.Stream(), torch.cuda.graph_pool_handle()
         stream.wait_stream(torch.cuda.current_stream())
-        pool = torch.cuda.graph_pool_handle()
         with sdpa_kernel(SDPBackend.FLASH_ATTENTION):
-            self.prefill_graph = torch.cuda.CUDAGraph()
-            with torch.cuda.graph(self.prefill_graph, pool=pool, stream=stream):
-                self.prefill()
-            self.decode_graph = torch.cuda.CUDAGraph()
-            with torch.cuda.graph(self.decode_graph, pool=pool, stream=stream):
-                self.decode()
+            for attr, fn in (("prefill_graph", self.prefill), ("decode_graph", self.decode)):
+                graph = torch.cuda.CUDAGraph()
+                with torch.cuda.graph(graph, pool=pool, stream=stream):
+                    fn()
+                setattr(self, attr, graph)
         torch.cuda.current_stream().wait_stream(stream)
         self.replay()
         torch.cuda.synchronize()
-        if not torch.equal(expected, self.generated):
-            raise AssertionError("Captured generation differs from eager generation")
+        _req(torch.equal(expected, self.generated), "Captured generation differs from eager generation", AssertionError)
         del expected
         gc.collect()
         torch.cuda.empty_cache()
 
     def replay(self):
-        if self.prefill_graph is None:
-            raise RuntimeError("Capture first")
+        _req(self.prefill_graph is not None, "Capture first", RuntimeError)
         self.prefill_graph.replay()
         self.decode_graph.replay()
         return self.generated
@@ -268,13 +176,11 @@ class GenerationSession:
 
 
 def model_storage_bytes(model):
-    # Count unique backing storage, not duplicate views or shared RoPE buffers.
-    seen = set()
-    total = 0
-    for tensor in list(model.buffers()) + list(model.parameters()):
-        storage = tensor.untyped_storage()
-        key = (str(tensor.device), storage.data_ptr())
+    seen, total = set(), 0
+    for t in (*model.buffers(), *model.parameters()):
+        s = t.untyped_storage()
+        key = (str(t.device), s.data_ptr())
         if key not in seen:
             seen.add(key)
-            total += storage.nbytes()
+            total += s.nbytes()
     return total
